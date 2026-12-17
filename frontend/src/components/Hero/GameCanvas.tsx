@@ -125,7 +125,7 @@ export default function GameCanvas({
         onTouchMove={onCourtTouchMove}
         onTouchEnd={onCourtTouchEnd}
         style={{ touchAction: activeGame === 'snake' && mode === 'match' && !paused ? 'none' : 'pan-y' }}
-        className="relative mt-2 h-[330px] overflow-hidden border-2 border-ink bg-panel focus:outline-none focus:ring-2 focus:ring-royal focus:ring-offset-2 sm:h-[390px] lg:h-[356px]"
+        className="relative mt-2 h-[250px] overflow-hidden border-2 border-ink bg-panel focus:outline-none focus:ring-2 focus:ring-royal focus:ring-offset-2 sm:h-[280px] lg:h-[242px] xl:h-[260px]"
         role="application"
         aria-label={`Playable ${meta.label} arcade court. ${meta.controls}.`}
       >

@@ -446,7 +446,7 @@ def run_suite() -> dict:
             scores.get_by_text("100.00%", exact=False).first.wait_for()
             scores.get_by_role("button", name="PONG", exact=True).click()
             scores.get_by_text("RESTART").wait_for()
-            page.get_by_role("link", name="Back to Pong").click()
+            page.get_by_role("link", name="Back to Arcade").click()
             page.wait_for_function("window.scrollY < 5")
             ctx.close()
 

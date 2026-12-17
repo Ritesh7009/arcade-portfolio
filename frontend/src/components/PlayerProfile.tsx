@@ -48,9 +48,8 @@ export default function PlayerProfile() {
               </span>{' '}
               student focused on{' '}
               <span className="bg-sun px-2 text-ink [box-decoration-break:clone]">
-                backend engineering
+                backend engineering.
               </span>
-              .
             </p>
 
             <div className="max-w-[64ch] space-y-4 font-mono text-[13px] leading-relaxed text-ink/90 sm:text-sm">

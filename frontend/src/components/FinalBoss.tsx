@@ -98,10 +98,10 @@ export default function FinalBoss() {
     }
 
     if (import.meta.env.VITE_STATIC === 'true') {
-      setState('idle');
-      setError('');
       const body = cleanMessage + '\n\n' + cleanName + '\n' + cleanEmail;
       window.location.href = 'mailto:' + CONTACT.email + '?subject=' + encodeURIComponent('Portfolio inquiry from ' + cleanName) + '&body=' + encodeURIComponent(body);
+      setState('sent');
+      setError('');
       return;
     }
     sending.current = true;
@@ -296,7 +296,9 @@ export default function FinalBoss() {
                 role="status"
                 className="mt-5 border-2 border-ink bg-sun px-4 py-3 font-mono text-sm font-bold"
               >
-                MESSAGE RECEIVED — GAME CLEAR. Your message was saved. Notification delivery is not guaranteed.
+                {import.meta.env.VITE_STATIC === 'true'
+                  ? `Email draft opened — or email ${CONTACT.email} directly using the tile above.`
+                  : 'MESSAGE RECEIVED — GAME CLEAR. Your message was saved. Notification delivery is not guaranteed.'}
               </p>
             )}
             {state === 'error' && (
@@ -344,9 +346,9 @@ export default function FinalBoss() {
               className="hard-shadow-md btn-press flex items-center justify-between gap-6 border-2 border-ink bg-panel px-6 py-6"
             >
               <span>
-                <span className="block font-mono text-base font-bold">Back to Pong</span>
+                <span className="block font-mono text-base font-bold">Back to Arcade</span>
                 <span className="mt-1 block font-mono text-xs text-faded">
-                  Hero court · play again
+                  Hero cabinet · play 4 games
                 </span>
               </span>
               <span aria-hidden="true" className="font-cond text-4xl font-bold">

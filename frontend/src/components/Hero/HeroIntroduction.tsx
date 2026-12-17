@@ -4,8 +4,8 @@
  */
 export default function HeroIntroduction() {
   return (
-    <header className="mb-5 border-2 border-ink bg-panel p-4 hard-shadow-sm sm:px-6 sm:py-5">
-      <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
+    <header className="mb-4 border-2 border-ink bg-panel p-4 hard-shadow-sm sm:px-6 sm:py-4">
+      <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] font-bold tracking-[0.16em]">
             <span className="border-2 border-ink bg-sun px-2.5 py-0.5 text-ink">
@@ -16,11 +16,11 @@ export default function HeroIntroduction() {
             </span>
           </div>
 
-          <h1 className="mt-3 font-display text-[clamp(2.35rem,4.55vw,4rem)] uppercase leading-[0.95] tracking-tight text-ink">
+          <h1 className="mt-2 font-display text-[clamp(2.25rem,4.3vw,3.75rem)] uppercase leading-[0.95] tracking-tight text-ink">
             Ritesh Choubey
           </h1>
 
-          <p className="mt-3 max-w-[66ch] font-cond text-[21px] font-semibold leading-[1.28] text-ink sm:text-[24px]">
+          <p className="mt-2 max-w-[66ch] font-cond text-[20px] font-semibold leading-[1.24] text-ink sm:text-[22px]">
             I build backend systems, real-time applications and AI-powered products. Currently exploring Python and FastAPI.
           </p>
         </div>

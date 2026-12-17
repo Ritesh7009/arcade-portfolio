@@ -1,13 +1,12 @@
 import ProjectPreview from './ProjectPreview';
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import ProjectModal from './ProjectModal';
+import { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { loadProjects } from '../api/client';
 import { fallbackProjects } from '../data/fallback';
 import type { Project } from '../types';
 import { DecoCircle } from './Deco';
 import SectionHeader from './SectionHeader';
-
-const ProjectModal = lazy(() => import('./ProjectModal'));
 
 /**
  * Level 1 — Selected Work. Featured backend/full-stack products first,
@@ -174,7 +173,7 @@ export default function SelectedWork() {
           {/* Sticky detail panel */}
           <div
             ref={panelRef}
-            className="hard-shadow relative overflow-hidden border-2 border-ink bg-panel p-4 sm:p-5 lg:sticky lg:top-24"
+            className="hard-shadow relative overflow-hidden border-2 border-ink bg-panel p-4 sm:p-5 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto"
             aria-live="polite"
           >
             {selected && (
@@ -187,32 +186,32 @@ export default function SelectedWork() {
                   transition={{ duration: 0.18, ease: 'easeOut' }}
                   className="relative z-10"
                 >
-                  <h3 className="mt-5 font-cond text-4xl font-bold uppercase leading-none tracking-tight">
+                  <h3 className="mt-3.5 font-cond text-3xl font-bold uppercase leading-none tracking-tight sm:text-4xl">
                     {selected.name}
                   </h3>
-                  <p className="mt-3 font-mono text-sm leading-relaxed text-ink">
+                  <p className="mt-2 font-mono text-xs leading-relaxed text-ink sm:text-[13px]">
                     {selected.shortDescription}
                   </p>
 
-                  <div className="mt-4 space-y-2 border-l-2 border-royal pl-3 font-mono text-sm leading-relaxed">
+                  <div className="mt-3 space-y-1.5 border-l-2 border-royal pl-3 font-mono text-xs leading-relaxed">
                     <p>
                       <span className="font-bold text-ink">MY ROLE: </span>
                       {selected.contribution}
                     </p>
                   </div>
 
-                  <ul className="mt-5 flex flex-wrap gap-2" aria-label="Technologies">
-                    {selected.tech.slice(0, 5).map((tech) => (
+                  <ul className="mt-3.5 flex flex-wrap gap-1.5" aria-label="Technologies">
+                    {selected.tech.slice(0, 4).map((tech) => (
                       <li
                         key={tech}
-                        className="border-2 border-ink bg-cream px-2.5 py-1 font-mono text-[11px] font-bold"
+                        className="border-2 border-ink bg-cream px-2 py-0.5 font-mono text-[11px] font-bold"
                       >
                         {tech}
                       </li>
                     ))}
                   </ul>
 
-                  <div className="mt-5 flex flex-wrap gap-2.5">
+                  <div className="mt-4 flex flex-wrap gap-2.5">
                     <button
                       type="button"
                       onClick={(e) => openModal(selected, e.currentTarget)}
@@ -252,15 +251,13 @@ export default function SelectedWork() {
         </div>
       </div>
 
-      <Suspense fallback={null}>
-        {modalProject && (
-          <ProjectModal
-            project={modalProject}
-            onClose={() => setModalProject(null)}
-            returnFocusTo={returnFocusRef.current}
-          />
-        )}
-      </Suspense>
+      {modalProject && (
+        <ProjectModal
+          project={modalProject}
+          onClose={() => setModalProject(null)}
+          returnFocusTo={returnFocusRef.current}
+        />
+      )}
     </section>
   );
 }

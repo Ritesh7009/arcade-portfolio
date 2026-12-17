@@ -110,7 +110,7 @@ export default function Hero() {
   return (
     <section
       aria-label="Introduction and playable arcade showcase"
-      className="relative overflow-x-clip px-4 pb-14 pt-20 sm:px-8 sm:pt-24 lg:px-16"
+      className="relative overflow-x-clip px-4 pb-10 pt-20 sm:px-8 sm:pt-[4.5rem] lg:px-16"
     >
       <DecoSquare className="right-[3%] top-0 hidden w-56 lg:block" />
 

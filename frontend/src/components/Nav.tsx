@@ -51,7 +51,7 @@ export default function Nav() {
       }
     };
     const revealOnApproach = (e: PointerEvent) => {
-      if (e.pointerType === 'mouse' && e.clientY <= 16) setHidden(false);
+      if (e.pointerType === 'mouse' && e.clientY <= 48) setHidden(false);
     };
     window.addEventListener('pointermove', revealOnApproach);
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -103,7 +103,7 @@ export default function Nav() {
       {/* Desktop: centered bar */}
       <nav
         aria-label="Primary"
-        className={`pointer-events-none fixed inset-x-0 top-4 z-50 hidden justify-center px-4 transition-transform duration-200 md:flex ${visibility}`}
+        className={`pointer-events-none fixed inset-x-0 top-3 z-50 hidden justify-center px-4 transition-transform duration-200 md:flex ${visibility}`}
       >
         <div className="hard-shadow-red pointer-events-auto flex items-center gap-4 border-2 border-ink bg-panel px-4 py-2 lg:gap-6 lg:px-6">
           <a
