@@ -14,7 +14,7 @@ export default function LevelBand({ level }: { level: number }) {
           {label}
         </p>
       ) : (
-        <div className="level-marquee">
+        <div className="level-marquee" style={{ animationDirection: level % 2 ? 'normal' : 'reverse' }}>
           {[0, 1].map((track) => (
             <div key={track} className="flex shrink-0 items-center">
               {REPEAT.map((item) => (

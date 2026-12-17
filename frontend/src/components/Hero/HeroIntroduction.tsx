@@ -4,8 +4,8 @@
  */
 export default function HeroIntroduction() {
   return (
-    <header className="mb-6 border-2 border-ink bg-panel p-5 hard-shadow-sm sm:p-7">
-      <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+    <header className="mb-5 border-2 border-ink bg-panel p-4 hard-shadow-sm sm:px-6 sm:py-5">
+      <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] font-bold tracking-[0.16em]">
             <span className="border-2 border-ink bg-sun px-2.5 py-0.5 text-ink">
@@ -16,7 +16,7 @@ export default function HeroIntroduction() {
             </span>
           </div>
 
-          <h1 className="mt-3 font-display text-[clamp(2.35rem,6vw,4.25rem)] uppercase leading-[0.95] tracking-tight text-ink">
+          <h1 className="mt-3 font-display text-[clamp(2.35rem,4.55vw,4rem)] uppercase leading-[0.95] tracking-tight text-ink">
             Ritesh Choubey
           </h1>
 
@@ -25,30 +25,30 @@ export default function HeroIntroduction() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 lg:shrink-0">
+        <div className="grid grid-cols-[1.3fr_1fr] gap-2 sm:flex sm:gap-3 xl:shrink-0">
           <a
             href="#work"
-            className="hard-shadow-sm btn-press btn-press-sm inline-flex min-h-[44px] items-center border-2 border-ink bg-sun px-5 py-2.5 font-mono text-xs font-bold tracking-wide text-ink"
+            className="col-span-2 hard-shadow-sm btn-press btn-press-sm inline-flex min-h-[44px] items-center justify-center border-2 border-ink bg-sun px-1 py-2.5 font-mono text-[11px] sm:px-5 sm:text-xs font-bold tracking-wide text-ink"
           >
             View Projects ↓
           </a>
           <a
             href="/Ritesh_Choubey_Resume.pdf"
             download="Ritesh_Choubey_Resume.pdf"
-            className="hard-shadow-sm btn-press btn-press-sm inline-flex min-h-[44px] items-center border-2 border-ink bg-royal px-5 py-2.5 font-mono text-xs font-bold tracking-wide text-white"
+            className="hard-shadow-sm btn-press btn-press-sm inline-flex min-h-[44px] items-center justify-center border-2 border-ink bg-royal px-1 py-2.5 font-mono text-[11px] sm:px-5 sm:text-xs font-bold tracking-wide text-white"
           >
             Download Resume ↓
           </a>
           <a
             href="#contact"
-            className="hard-shadow-sm btn-press btn-press-sm inline-flex min-h-[44px] items-center border-2 border-ink bg-panel px-5 py-2.5 font-mono text-xs font-bold tracking-wide text-ink"
+            className="hard-shadow-sm btn-press btn-press-sm inline-flex min-h-[44px] items-center justify-center border-2 border-ink bg-panel px-1 py-2.5 font-mono text-[11px] sm:px-5 sm:text-xs font-bold tracking-wide text-ink"
           >
             Contact Me
           </a>
         </div>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t-2 border-ink/20 pt-3 font-mono text-[11px] text-faded">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t-2 border-ink/20 pt-2 font-mono text-[11px] text-faded">
         <span>Java · Spring Boot · PostgreSQL · Redis · React · TypeScript · Docker</span>
         <a
           href="#work"

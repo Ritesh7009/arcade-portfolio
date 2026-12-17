@@ -16,6 +16,7 @@ const LINKS = [
 export default function Nav() {
   const reduce = useReducedMotion();
   const [open, setOpen] = useState(false);
+  const [hidden, setHidden] = useState(false);
   const [activeHref, setActiveHref] = useState('#top');
   const mobileRef = useRef<HTMLDivElement>(null);
   const toggleBtnRef = useRef<HTMLButtonElement>(null);
@@ -36,16 +37,27 @@ export default function Nav() {
     );
     for (const s of sections) io.observe(s);
 
+    let anchor = window.scrollY;
     const onScroll = () => {
+      const y = Math.max(0, window.scrollY);
+      if (y < 100 || Math.abs(y - anchor) >= 28) {
+        setHidden(y >= 100 && y > anchor);
+        anchor = y;
+      }
       if (window.scrollY < 160) {
         setActiveHref('#top');
       } else if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 24) {
         setActiveHref('#contact');
       }
     };
+    const revealOnApproach = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse' && e.clientY <= 16) setHidden(false);
+    };
+    window.addEventListener('pointermove', revealOnApproach);
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
       io.disconnect();
+      window.removeEventListener('pointermove', revealOnApproach);
       window.removeEventListener('scroll', onScroll);
     };
   }, []);
@@ -75,6 +87,10 @@ export default function Nav() {
     };
   }, [open]);
 
+  const visibility = hidden && !open
+    ? '-translate-y-24 has-[:focus-visible]:translate-y-0 has-[:focus-visible]:transition-none'
+    : 'translate-y-0';
+
   return (
     <>
       <a
@@ -87,9 +103,9 @@ export default function Nav() {
       {/* Desktop: centered bar */}
       <nav
         aria-label="Primary"
-        className="pointer-events-none fixed inset-x-0 top-4 z-50 hidden justify-center px-4 md:flex"
+        className={`pointer-events-none fixed inset-x-0 top-4 z-50 hidden justify-center px-4 transition-transform duration-200 md:flex ${visibility}`}
       >
-        <div className="hard-shadow-red pointer-events-auto flex items-center gap-4 border-2 border-ink bg-panel px-5 py-2.5 lg:gap-6 lg:px-6">
+        <div className="hard-shadow-red pointer-events-auto flex items-center gap-4 border-2 border-ink bg-panel px-4 py-2 lg:gap-6 lg:px-6">
           <a
             href="#top"
             className="flex items-center gap-2 pr-1 font-mono text-xs font-bold tracking-[0.16em] text-ink"
@@ -153,7 +169,7 @@ export default function Nav() {
           <nav
             id="mobile-nav-menu"
             aria-label="Mobile navigation"
-            className="hard-shadow-md absolute right-0 top-[3.75rem] w-56 border-2 border-ink bg-panel"
+            className="hard-shadow-md absolute right-0 top-[3.75rem] max-h-[calc(100dvh-6rem)] w-56 overflow-y-auto border-2 border-ink bg-panel"
           >
             {LINKS.map((link) => {
               const isActive = activeHref === link.href;

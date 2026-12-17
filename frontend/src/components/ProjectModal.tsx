@@ -1,3 +1,4 @@
+import ProjectPreview from './ProjectPreview';
 import { useEffect, useRef } from 'react';
 import type { Project } from '../types';
 
@@ -90,28 +91,9 @@ export default function ProjectModal({ project, onClose, returnFocusTo }: Projec
         </div>
 
         {/* Screenshot or honest terminal spec */}
-        {project.screenshotUrl ? (
-          <figure className="mt-5 border-2 border-ink bg-cream">
-            <img
-              src={project.screenshotUrl}
-              alt={project.screenshotAlt ?? `${project.name} screenshot`}
-              width={1280}
-              height={800}
-              className="aspect-[16/10] w-full object-cover object-top"
-            />
-          </figure>
-        ) : (
-          <div className="term-lines mt-5 border-2 border-ink bg-[#efe9d8] px-4 py-4">
-            {project.panelLines.map((line) => (
-              <p key={line} className="font-mono text-xs font-bold leading-relaxed text-royal">
-                {line}
-              </p>
-            ))}
-            <p className="mt-3 font-mono text-[11px] font-bold tracking-[0.14em] text-ink">
-              {project.panelFooter}
-            </p>
-          </div>
-        )}
+        <div className="mt-5">
+          <ProjectPreview project={project} />
+        </div>
 
         <p className="mt-5 font-cond text-2xl font-semibold leading-snug text-ink">
           {project.shortDescription}

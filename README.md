@@ -18,6 +18,12 @@ Interactive developer portfolio built with a light-cream neo-brutalist arcade vi
 
 ---
 
+## Running without a backend
+
+The default build uses Express and SQLite. For an intentionally static preview, run `VITE_STATIC=true npm run build` in `frontend/` and serve `dist/`. It uses bundled content, keeps the best ten scores per game in that browser, and opens a draft in the visitor’s email app. The visitor must send the draft. Clearing browser storage removes local scores. Static builds never submit messages to the API or synchronize scores.
+
+For the full deployment, leave `VITE_STATIC` unset or set it to `false` and follow [DEPLOYMENT.md](DEPLOYMENT.md). A temporary API failure in that build still offers retries.
+
 ## Project Screenshots
 
 | Project | Live Preview Asset |

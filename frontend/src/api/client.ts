@@ -1,3 +1,4 @@
+import { GAME_META } from '../games/arcade';
 import { API_BASE } from '../config';
 import {
   fallbackAchievements,
@@ -110,18 +111,25 @@ export const loadAchievements = (): Promise<Loaded<Achievement[]>> =>
     fallbackAchievements,
   );
 
-const localKey = 'ritesh.arcade.scores.v1';
+const LOCAL_KEY = 'ritesh.arcade.scores.v1';
+
 function localRows(): ScoreRow[] {
-  const rows = JSON.parse(localStorage.getItem(localKey) || '[]');
-  return Array.isArray(rows) ? rows : [];
+  const rows = JSON.parse(localStorage.getItem(LOCAL_KEY) || '[]');
+  if (!Array.isArray(rows)) throw new Error('Unreadable local scores');
+  return rows;
 }
 export const loadScores = (game?: ArcadeGame): Promise<Loaded<ScoreRow[]>> => {
   if (import.meta.env.VITE_STATIC === 'true') {
     try {
-      const data = localRows().filter(r => !game || game === r.game)
-        .sort((a,b) => (game ? b.score - a.score : (b.normalizedScore ?? 0) - (a.normalizedScore ?? 0)) || b.id - a.id).slice(0,10);
-      return Promise.resolve({data, source: 'fallback'});
-    } catch { return Promise.resolve({data: [], source: 'fallback', failure:'temporary'}); }
+      const data = localRows()
+        .filter(row => !game || game === row.game)
+        .sort((a, b) => (game ? b.score - a.score :
+          (b.normalizedScore ?? 0) - (a.normalizedScore ?? 0)) || b.id - a.id)
+        .slice(0, 10);
+      return Promise.resolve({ data, source: 'fallback' });
+    } catch {
+      return Promise.resolve({ data: [], source: 'fallback', failure: 'temporary' });
+    }
   }
   const path = game ? `/api/scores?game=${game}` : '/api/scores';
   const fallback = game ? fallbackScores.filter((s) => s.game === game) : fallbackScores;
@@ -134,13 +142,23 @@ export async function submitScore(
   game: ArcadeGame = 'pong',
 ): Promise<ScoreRow> {
   if (import.meta.env.VITE_STATIC === 'true') {
-    const max = {pong:11,snake:500,breakout:500,dodge:5000}[game];
-    const row = {id: Date.now(), name, score, game, normalizedScore: score * 100 / max, createdAt:new Date().toISOString()};
+    const row = {
+      id: Date.now(), name, score, game,
+      normalizedScore: score * 100 / GAME_META[game].maxScore,
+      createdAt: new Date().toISOString(),
+    };
     try {
-      const rows = [row,...localRows()];
-      localStorage.setItem(localKey,JSON.stringify(rows.filter(r=>r.game !== game).concat(rows.filter(r=>r.game===game).sort((a,b)=>b.score-a.score).slice(0,10))));
-    } catch { throw new Error('Enable browser storage to save your score.'); }
-    window.dispatchEvent(new CustomEvent('arcade:scores-updated', {detail:{game}}));
+      const rows = localRows();
+      const top = [row, ...rows.filter(r => r.game === game)]
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 10);
+      if (!top.includes(row)) throw new ApiError('Outside this browser’s top 10. Score not saved.');
+      localStorage.setItem(LOCAL_KEY, JSON.stringify([...rows.filter(r => r.game !== game), ...top]));
+    } catch (error) {
+      if (error instanceof ApiError) throw error;
+      throw new Error('Check browser storage to save your score.');
+    }
+    window.dispatchEvent(new CustomEvent('arcade:scores-updated', { detail: { game } }));
     return row;
   }
   const body = await fetchJson<{ score: ScoreRow }>('/api/scores', {

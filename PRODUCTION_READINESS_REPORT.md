@@ -1,5 +1,30 @@
 # Arcade portfolio production readiness
 
+## Screencast follow-up, 17 December 2026
+
+PR #1 had already merged when this follow-up began. The feature branch was clean at `45b7ade`. The recording matched three subsequent static-hosting commits through `30bcdcf`. The feature branch incorporates those commits. Express and SQLite remain the default. Only an explicit `VITE_STATIC=true` build uses browser-local scores and mail drafts. This work leaves main, deployment branches and public hosting unchanged.
+
+| Finding | Correction |
+| --- | --- |
+| Switching projects unmounted a working screenshot before the next one decoded. NetaWatch and KisanSarthi each showed about 1.8 seconds of empty preview in the recording. | SelectedWork and ProjectModal share ProjectPreview. Images preload near the work section, retain their native aspect ratio and transition after decoding. A loading label identifies the pending selection. Failed images use existing text details. The summary keeps the role and a shorter stack list. Case studies retain full details. ShopAura fills the available row. |
+| Controls were below a tall court. Moving a pointer over a demo started a match. | Hero controls sit beside the scores on desktop and above them on phones. Play brings the court into view. Hover leaves demos running, vertical scrolling remains available during demos and Pong labels sit clear of paddles. The narrowest width exposed a clipped decorative surname, corrected by reducing its minimum font size. |
+| The fixed desktop bar obscured headings. Achievements used a negative margin. Similar reveals and oversized contact text delayed access to content. | The bar retracts when scrolling down and returns on upward scroll, top-edge mouse movement or keyboard focus. Ranks align to the header. The ticker alternates direction, profile and milestone reveals vary, progress takes 550 ms, and the two-line contact heading leaves room for an internship invitation. Reduced motion is respected. |
+| The skills panel defaulted to a learning item and described learning as project use. | Spring Boot is selected initially. Learning items omit the project list. The grid fills odd final rows, details fit their content and mobile selection scrolls the detail panel into view. |
+| The recorded build used different contact and leaderboard behavior. A local score below the top ten could report success after being discarded. | README, DEPLOYMENT and the frontend example describe both modes. ScoreSubmission and HighScores identify browser-only storage. The client uses the game engine’s scoring limits and reports a failed write or a score outside the local top ten. |
+
+### Verification for the follow-up
+
+* **PASS** for Node 24 clean installs, type checks, lint, fallback synchronization, builds, 17 frontend tests and 13 backend tests. Both npm audits reported zero vulnerabilities.
+* **PASS** for the production preview in Chromium at 11 widths, with no unexpected console or network failures. The new tests delay NetaWatch until KisanSarthi is selected, check the last decoded image, verify navigation recovery and measure the ranks and court watermark. Hover leaves Pong in demo. Mobile tests verify the court comes into view after Play and the selected skill appears after tapping the last tile. Axe reported no violations in the 320px and 1280px checks.
+* **PASS** for SQLite restart, WAL backup and restore, preflight, contact persistence and score retrieval. Compose initially encountered a port collision with the local API test. Separate runs passed both image builds, startup, score retrieval after container recreation, Nginx checks and PDF delivery.
+* **PASS** for the static build in Chromium at 320, 375, 1024, 1280 and 1440px. All four games, project selection, skill selection and email-draft labels were checked with no API calls. Local score tests cover refresh, ranking, storage rejection and a full board. External mail delivery was **NOT TESTED**.
+* **PASS** for Lighthouse accessibility, best practices and SEO at 100 each. Lab LCP was 0.76–0.77 s with CLS 0 in three production preview runs. Real-user INP remains **NOT TESTED**. The Vite main chunk was 314.40 kB raw and 96.85 kB gzip. Playwright recorded 143,393 transferred JS bytes across the three initial scripts.
+* **FAIL** for consistent Lighthouse performance of 95+. Production preview scores were 93, 87 and 89 with 303–524 ms of total blocking time. Three additional alternating comparisons used identical isolated Vite previews and a test-mode API. The previous commit 45b7ade scored 92, 95 and 93. This revision scored 89, 95 and 94. The median moved from 93 to 94. Both builds scored below the older audit on this machine. Style and layout were the largest main-thread cost on the production runs. These comparisons do not establish a real-user speed change.
+
+The follow-up is **PARTIALLY VERIFIED** for release. Review the feature branch separately from the merged PR. Check performance on a consistent runner and profile initial layout before publication. The ownership, content and hosting checks below still apply. Independent working-directory edits made during the review are excluded from this snapshot.
+
+## Original production pass for PR #1
+
 Reviewed 17 December 2026 on `feat/portfolio-production-upgrade` for [PR #1](https://github.com/Ritesh7009/arcade-portfolio/pull/1). The starting tree was clean. Local, remote and PR head agreed on `7842c2631642ef28d16683b1b2443fce02d1fb00`. No newer branch commits were present.
 
 ## Executive summary
@@ -89,6 +114,6 @@ See [implementation diff b271d97](https://github.com/Ritesh7009/arcade-portfolio
 * Browser and container coverage lives in e2e/portfolio_e2e.py, verify.py, requirements.txt and docker-smoke.sh. README.md, DEPLOYMENT.md, FINAL_AUDIT_REPORT.md and this report document the result.
 * **PASS** for the [push workflow](https://github.com/Ritesh7009/arcade-portfolio/actions/runs/50104026252) and [PR workflow](https://github.com/Ritesh7009/arcade-portfolio/actions/runs/50104038589) on b271d97. Each passed backend, frontend, browser and containers. The local Vite development proxy also returned SQLite health 200. Git review excluded local databases, credentials, phone numbers, browser outputs and generated builds.
 
-## Release decision
+## Original release decision for PR #1
 
 **PASS** for the engineering correction pass. Recommend merging after the latest PR head checks are green and the owner accepts the listed content uncertainties. Keep publication separate. Hosted configuration is **PARTIALLY VERIFIED** through configuration review, provider documentation, the hosted build simulation and local containers. Follow [DEPLOYMENT.md](DEPLOYMENT.md) to verify domain ownership, obtain approval for paid persistent storage, attach the disk, restrict CORS, verify TLS and www forwarding, rehearse a private restore and recheck live headers and URLs. No merge, purchase, live webhook, DNS change or public deployment was performed.

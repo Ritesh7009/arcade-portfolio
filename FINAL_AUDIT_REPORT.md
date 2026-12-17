@@ -2,6 +2,10 @@
 
 **Current correction pass** — See [PRODUCTION_READINESS_REPORT.md](PRODUCTION_READINESS_REPORT.md) for the latest measurements, limits, owner review and merge recommendation. Production requires explicit allowed origins, absolute DB_PATH and SQLite. The JSON override is restricted to development and tests. Use [DEPLOYMENT.md](DEPLOYMENT.md) for current commands.
 
+## Screencast follow-up
+
+The [follow-up review](PRODUCTION_READINESS_REPORT.md#screencast-follow-up-17-december-2026) covers the static build shown in the recording and the API-backed build. It records the preview, game input, navigation, mobile layout and contact changes separately from the original PR measurements.
+
 ## Historical audit of 7842c26
 
 **Date:** 2026-12-17  

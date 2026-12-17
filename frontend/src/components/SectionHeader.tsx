@@ -34,7 +34,7 @@ export default function SectionHeader({
         if (started || !entries.some((e) => e.isIntersecting)) return;
         started = true;
         const start = performance.now();
-        const duration = 850;
+        const duration = 550;
         const tick = (now: number) => {
           const t = Math.min(1, (now - start) / duration);
           // ease-out so the last segments land gently

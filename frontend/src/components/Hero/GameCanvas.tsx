@@ -18,6 +18,7 @@ interface GameCanvasProps {
   onCourtTouchMove: (e: React.TouchEvent) => void;
   onCourtTouchEnd: (e: React.TouchEvent) => void;
   onPushSnakeDir: (dir: Dir) => void;
+  controls: ReactNode;
   overlay: ReactNode;
 }
 
@@ -40,6 +41,7 @@ export default function GameCanvas({
   onCourtTouchMove,
   onCourtTouchEnd,
   onPushSnakeDir,
+  controls,
   overlay,
 }: GameCanvasProps) {
   const meta = GAME_META[activeGame];
@@ -49,11 +51,11 @@ export default function GameCanvas({
   return (
     <>
       {/* Scoreboard */}
-      <div className="flex items-start justify-between gap-4 px-1 sm:px-2">
-        <div className="min-w-0 [overflow-wrap:anywhere]">
+      <div className="flex flex-wrap items-center justify-between gap-3 lg:flex-nowrap">
+        <div className="min-w-0 flex-1 [overflow-wrap:anywhere] lg:flex-initial">
           {activeGame === 'pong' ? (
             <>
-              <p className="flex items-center gap-2 font-mono text-[11px] font-bold tracking-[0.2em] sm:text-xs">
+              <p className="flex items-center gap-1.5 font-mono text-[11px] font-bold tracking-wider sm:gap-2 sm:text-xs sm:tracking-[0.2em]">
                 <span aria-hidden="true" className="inline-block size-2.5 border border-ink bg-ink" />
                 {playerName.trim().toUpperCase() || 'YOU'} vs RITESH
                 <span aria-hidden="true" className="inline-block size-2.5 border border-ink bg-flame" />
@@ -97,7 +99,8 @@ export default function GameCanvas({
           )}
         </div>
 
-        <div className="pt-1 text-right font-mono text-[11px] font-semibold tracking-[0.14em] text-faded sm:text-xs">
+        {controls}
+        <div className="shrink-0 pt-1 text-right font-mono text-[11px] font-semibold tracking-[0.14em] text-faded sm:text-xs">
           <p className="flex items-center justify-end gap-2">
             {mode === 'match' && !paused && (
               <span aria-hidden="true" className="arcade-blink inline-block size-2 bg-flame" />
@@ -116,12 +119,13 @@ export default function GameCanvas({
       <div
         ref={courtRef}
         tabIndex={0}
+        onPointerDown={onPointerMove}
         onPointerMove={onPointerMove}
         onTouchStart={onCourtTouchStart}
         onTouchMove={onCourtTouchMove}
         onTouchEnd={onCourtTouchEnd}
         style={{ touchAction: activeGame === 'snake' && mode === 'match' && !paused ? 'none' : 'pan-y' }}
-        className="relative mt-4 h-[330px] overflow-hidden border-2 border-ink bg-panel focus:outline-none focus:ring-2 focus:ring-royal focus:ring-offset-2 sm:h-[390px] lg:h-[420px]"
+        className="relative mt-2 h-[330px] overflow-hidden border-2 border-ink bg-panel focus:outline-none focus:ring-2 focus:ring-royal focus:ring-offset-2 sm:h-[390px] lg:h-[356px]"
         role="application"
         aria-label={`Playable ${meta.label} arcade court. ${meta.controls}.`}
       >
@@ -142,10 +146,10 @@ export default function GameCanvas({
             mode === 'demo' ? 'opacity-[0.09]' : 'opacity-[0.05]'
           }`}
         >
-          <span className="self-start font-display text-[clamp(3rem,12vw,8.5rem)] uppercase leading-[0.9] tracking-tight text-ink">
+          <span className="self-start font-display text-[clamp(2.25rem,12vw,8.5rem)] uppercase leading-[0.9] tracking-tight text-ink">
             RITESH
           </span>
-          <span className="self-end font-display text-[clamp(3rem,12vw,8.5rem)] uppercase leading-[0.9] tracking-tight text-ink">
+          <span className="self-end font-display text-[clamp(2.25rem,12vw,8.5rem)] uppercase leading-[0.9] tracking-tight text-ink">
             CHOUBEY
           </span>
         </div>
@@ -156,19 +160,19 @@ export default function GameCanvas({
           <>
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute left-1.5 top-1/2 hidden -translate-y-1/2 font-mono text-[10px] font-bold tracking-[0.28em] text-faded [writing-mode:vertical-rl] sm:inline-block"
+              className="pointer-events-none absolute left-8 top-1/2 hidden -translate-y-1/2 font-mono text-[10px] font-bold tracking-[0.28em] text-faded [writing-mode:vertical-rl] sm:inline-block"
             >
               YOU
             </span>
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute right-1.5 top-1/2 hidden -translate-y-1/2 font-mono text-[10px] font-bold tracking-[0.28em] text-faded [writing-mode:vertical-rl] sm:inline-block"
+              className="pointer-events-none absolute right-8 top-1/2 hidden -translate-y-1/2 font-mono text-[10px] font-bold tracking-[0.28em] text-faded [writing-mode:vertical-rl] sm:inline-block"
             >
               CPU
             </span>
             <div
               aria-hidden="true"
-              className="absolute inset-y-0 left-0 z-10 w-[72px] touch-none sm:w-[96px]"
+              className={`absolute inset-y-0 left-0 z-10 w-[72px] sm:w-[96px] ${mode === 'match' && !paused ? 'touch-none' : 'pointer-events-none'}`}
               onTouchStart={onPongTouchStrip}
               onTouchMove={onPongTouchStrip}
             />

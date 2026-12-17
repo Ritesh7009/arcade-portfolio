@@ -145,24 +145,27 @@ export default function FinalBoss() {
         <p className="font-mono text-[11px] font-bold tracking-[0.22em]">
           FINAL BOSS · READY PLAYER TWO?
         </p>
-        <motion.h2
-          initial={reduce ? false : { y: 14 }}
-          whileInView={{ y: 0 }}
-          viewport={{ once: true, amount: 0.1 }}
-          transition={{ duration: 0.3, ease: 'easeOut' }}
-          className="mt-4 font-display text-[clamp(4.2rem,11.5vw,10.5rem)] uppercase leading-[0.88] tracking-tight"
-        >
-          Insert
-          <br />
-          Coin.
-          <br />
-          Game.
-          <br />
-          Clear.
-        </motion.h2>
+        <div className="mt-4 grid items-end gap-6 lg:grid-cols-[1.5fr_1fr]">
+          <motion.h2
+            initial={reduce ? false : { y: 14 }}
+            whileInView={{ y: 0 }}
+            viewport={{ once: true, amount: 0.1 }}
+            transition={{ duration: 0.3, ease: 'easeOut' }}
+            className="font-display text-[min(11.4vw,6.5rem)] uppercase leading-[0.94] tracking-tight lg:text-[min(6.5vw,6.25rem)]"
+          >
+            Insert Coin.<br />
+            Game Clear.
+          </motion.h2>
+          <div className="border-l-4 border-ink pl-4">
+            <p className="font-cond text-3xl font-bold sm:text-4xl">Let’s build something together.</p>
+            <p className="mt-2 max-w-[50ch] font-mono text-sm leading-relaxed">
+              I’m open to backend and full-stack internships. Tell me about your team or a project you’re working on.
+            </p>
+          </div>
+        </div>
 
         {contactTiles.length > 0 && (
-          <ul className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {contactTiles.map((tile) => (
               <li
                 key={tile.label}
@@ -211,7 +214,7 @@ export default function FinalBoss() {
           </ul>
         )}
 
-        <div className="mt-12 grid items-start gap-8 lg:grid-cols-[1.15fr_1fr]">
+        <div className="mt-8 grid items-start gap-8 lg:grid-cols-[1.15fr_1fr]">
           {/* Contact form */}
           <form
             onSubmit={onSubmit}
