@@ -1,20 +1,18 @@
 /**
  * Site configuration.
  *
- * Contact details rendered in the Final Boss section and footer.
+ * Public contact details rendered in the Final Boss / Contact section.
+ * Personal phone numbers are intentionally excluded from public code.
  */
 export const CONTACT = {
   email: '7009allthings@gmail.com',
-  phone: '+91 9464835265',
   linkedin: 'https://www.linkedin.com/in/riteshkumarchoubey/',
   github: 'https://github.com/Ritesh7009',
 } as const;
 
 /**
- * Base URL for API calls. Empty string = same origin, which is what you
- * want in development (Vite proxies /api to the backend) and behind the
- * Docker nginx setup. If you deploy the frontend and backend on
- * different domains, set VITE_API_URL at build time, e.g.
- *   VITE_API_URL=https://your-api.example.com npm run build
+ * Base URL for API calls. Empty string = same origin (used by Vite dev proxy
+ * and Docker nginx). Set VITE_API_URL at build time for cross-origin deploys
+ * such as Vercel + Render/Railway (e.g. https://api.ritesh.dev).
  */
 export const API_BASE: string = import.meta.env.VITE_API_URL ?? '';

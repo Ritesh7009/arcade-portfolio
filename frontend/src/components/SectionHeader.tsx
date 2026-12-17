@@ -63,11 +63,11 @@ export default function SectionHeader({
           LEVEL 0{level} / 04
         </span>
         <motion.h2
-          initial={reduce ? false : { opacity: 0, y: 28 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-60px' }}
-          transition={{ duration: 0.5, ease: 'easeOut' }}
-          className="title-echo font-display text-[clamp(2.7rem,8.5vw,6.8rem)] uppercase leading-[0.92] tracking-tight"
+          initial={reduce ? false : { y: 12 }}
+          whileInView={{ y: 0 }}
+          viewport={{ once: true, amount: 0.1 }}
+          transition={{ duration: 0.3, ease: 'easeOut' }}
+          className="title-echo font-display text-[clamp(2.25rem,7.6vw,6.5rem)] uppercase leading-[0.92] tracking-tight"
         >
           {title}
         </motion.h2>

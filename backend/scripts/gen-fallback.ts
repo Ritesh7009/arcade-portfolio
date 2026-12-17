@@ -1,27 +1,22 @@
 /**
- * Regenerates frontend/src/data/fallback.ts from the backend seed data
- * (src/data.ts) so the bundled offline copy can never drift from what
- * the API serves.
- *
- *   cd backend && npm run gen:fallback
+ * Builds the generated fallback TypeScript module string from backend/src/data.ts.
+ * Shared by gen-fallback.ts and check-fallback.ts so CI detects drift cleanly.
  */
 import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { achievements, projects, seedScores, stack } from '../src/data.js';
 
-const here = dirname(fileURLToPath(import.meta.url));
-const outPath = join(here, '..', '..', 'frontend', 'src', 'data', 'fallback.ts');
+export function buildFallbackSource(): string {
+  const fallbackScores = seedScores.map((seed, i) => ({
+    id: i + 1,
+    name: seed.name,
+    score: seed.score,
+    game: 'pong' as const,
+    createdAt: 'seed',
+  }));
 
-const fallbackScores = seedScores.map((seed, i) => ({
-  id: i + 1,
-  name: seed.name,
-  score: seed.score,
-  game: 'pong' as const,
-  createdAt: 'seed',
-}));
-
-const body = `/**
+  return `/**
  * Bundled offline copy of the API content.
  *
  * GENERATED from backend/src/data.ts — do not edit by hand. Regenerate
@@ -42,6 +37,19 @@ export const fallbackAchievements: Achievement[] = ${JSON.stringify(achievements
 
 export const fallbackScores: ScoreRow[] = ${JSON.stringify(fallbackScores, null, 2)};
 `;
+}
 
-writeFileSync(outPath, body, 'utf8');
-console.log(`Wrote ${outPath}`);
+export const fallbackOutPath = join(
+  dirname(fileURLToPath(import.meta.url)),
+  '..',
+  '..',
+  'frontend',
+  'src',
+  'data',
+  'fallback.ts',
+);
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  writeFileSync(fallbackOutPath, buildFallbackSource(), 'utf8');
+  console.log(`Wrote ${fallbackOutPath}`);
+}

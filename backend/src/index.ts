@@ -10,19 +10,52 @@ try {
   // No .env file — defaults below apply. See .env.example.
 }
 
-const port = Number(process.env.PORT) || 4000;
-const dbPath = process.env.DB_PATH ?? './data/arcade.db';
-const contactWebhookUrl = process.env.CONTACT_WEBHOOK_URL ?? '';
+const isProduction = process.env.NODE_ENV === 'production';
+const rawPort = process.env.PORT ?? '4000';
+const port = Number(rawPort);
+if (!Number.isInteger(port) || port < 1 || port > 65535) {
+  throw new Error(`Invalid PORT "${rawPort}". Expected an integer between 1 and 65535.`);
+}
+
+const dbPath = (process.env.DB_PATH ?? './data/arcade.db').trim();
+if (!dbPath) {
+  throw new Error('DB_PATH must not be empty.');
+}
+
+const contactWebhookUrl = (process.env.CONTACT_WEBHOOK_URL ?? '').trim();
+if (contactWebhookUrl && !/^https?:\/\//.test(contactWebhookUrl)) {
+  throw new Error('CONTACT_WEBHOOK_URL must start with http:// or https:// when set.');
+}
+
 const corsOrigins = (process.env.CORS_ORIGINS ?? 'http://localhost:5173,http://127.0.0.1:5173')
   .split(',')
   .map((origin) => origin.trim())
   .filter(Boolean);
+if (isProduction && corsOrigins.length === 0) {
+  throw new Error('CORS_ORIGINS must include at least one allowed origin in production.');
+}
 
-const store = createStore(dbPath);
+const requireSqlite = isProduction && process.env.ALLOW_JSON_FALLBACK !== 'true';
+const store = createStore(dbPath, { requireSqlite });
 
 const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', 'loopback, linklocal, uniquelocal');
+app.use((_req: Request, res: Response, next: NextFunction) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  next();
+});
+app.use((req: Request, res: Response, next: NextFunction) => {
+  const startedAt = Date.now();
+  res.on('finish', () => {
+    // Log only non-PII metadata (never log contact/score bodies or email addresses).
+    console.log(`${req.method} ${req.originalUrl.split('?')[0]} ${res.statusCode} ${Date.now() - startedAt}ms`);
+  });
+  next();
+});
 app.use(
   cors({
     origin(origin, callback) {
@@ -53,7 +86,7 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     res.status(400).json({ error: 'Request body must be valid JSON' });
     return;
   }
-  console.error(err);
+  console.error('Unhandled request error:', err instanceof Error ? err.message : 'unknown error');
   res.status(500).json({ error: 'Internal server error' });
 });
 

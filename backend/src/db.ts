@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { accessSync, constants, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname } from 'node:path';
 import { seedScores, type ArcadeGame } from './data.js';
@@ -37,6 +37,18 @@ export interface Store {
   close(): void;
 }
 
+export interface StoreOptions {
+  /** Throw instead of falling back to JSON if node:sqlite is unavailable. */
+  requireSqlite?: boolean;
+  /** Dependency hook for testing unavailable SQLite scenarios. */
+  sqliteLoader?: () => DatabaseSyncCtor | null;
+}
+
+function ensureWritableDirectory(dir: string): void {
+  mkdirSync(dir, { recursive: true });
+  accessSync(dir, constants.W_OK);
+}
+
 /* ------------------------------------------------------------------ */
 /* SQLite implementation (node:sqlite)                                 */
 /* ------------------------------------------------------------------ */
@@ -69,6 +81,7 @@ function createSqliteStore(DatabaseSync: DatabaseSyncCtor, dbPath: string): Stor
   mkdirSync(dirname(dbPath), { recursive: true });
   const db = new DatabaseSync(dbPath);
   db.exec(`
+    PRAGMA journal_mode = WAL;
     PRAGMA busy_timeout = 5000;
     CREATE TABLE IF NOT EXISTS scores (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -237,10 +250,17 @@ function createJsonStore(dbPath: string): Store {
   };
 }
 
-export function createStore(dbPath: string): Store {
-  const DatabaseSync = loadSqlite();
+export function createStore(dbPath: string, options: StoreOptions = {}): Store {
+  ensureWritableDirectory(dirname(dbPath));
+  const load = options.sqliteLoader ?? loadSqlite;
+  const DatabaseSync = load();
   if (DatabaseSync) {
     return createSqliteStore(DatabaseSync, dbPath);
+  }
+  if (options.requireSqlite) {
+    throw new Error(
+      'SQLite persistence is required in production (node:sqlite unavailable). Set ALLOW_JSON_FALLBACK=true only for ephemeral testing.',
+    );
   }
   return createJsonStore(dbPath);
 }

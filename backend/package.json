@@ -23,7 +23,8 @@
     "contacts": "tsx src/contacts.ts",
     "test": "tsx --test test/*.test.ts",
     "typecheck": "tsc --noEmit",
-    "gen:fallback": "tsx scripts/gen-fallback.ts"
+    "gen:fallback": "tsx scripts/gen-fallback.ts",
+    "check:fallback": "tsx scripts/check-fallback.ts"
   },
   "type": "module",
   "version": "1.0.0"

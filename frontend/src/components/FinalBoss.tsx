@@ -1,15 +1,16 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { submitContact } from '../api/client';
 import { CONTACT } from '../config';
 
 type FormState = 'idle' | 'sending' | 'sent' | 'error';
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 /**
- * Final boss: yellow section, giant INSERT COIN type, working contact
- * form posting to /api/contact, link cards back into the levels, and
- * the footer. Contact details render only if filled in src/config.ts —
- * the project ships with none in code.
+ * Final boss contact section: professional channels (no private phone number),
+ * resume download, validated contact form with duplicate-submission guard,
+ * quick navigation cards, and footer.
  */
 export default function FinalBoss() {
   const reduce = useReducedMotion();
@@ -20,6 +21,7 @@ export default function FinalBoss() {
   const [state, setState] = useState<FormState>('idle');
   const [error, setError] = useState('');
   const [copiedLabel, setCopiedLabel] = useState<string | null>(null);
+  const lastSubmittedHashRef = useRef<string>('');
 
   const contactTiles: Array<{
     label: string;
@@ -27,6 +29,7 @@ export default function FinalBoss() {
     href: string;
     badgeClass: string;
     copyValue?: string;
+    download?: string;
   }> = [];
   if (CONTACT.email)
     contactTiles.push({
@@ -36,14 +39,27 @@ export default function FinalBoss() {
       badgeClass: 'bg-royal text-white',
       copyValue: CONTACT.email,
     });
-  if (CONTACT.phone)
+  if (CONTACT.github)
     contactTiles.push({
-      label: 'PHONE',
-      display: CONTACT.phone,
-      href: `tel:${CONTACT.phone.replace(/\s+/g, '')}`,
-      badgeClass: 'bg-ink text-white',
-      copyValue: CONTACT.phone,
+      label: 'GITHUB',
+      display: CONTACT.github.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''),
+      href: CONTACT.github,
+      badgeClass: 'bg-flame text-white',
     });
+  if (CONTACT.linkedin)
+    contactTiles.push({
+      label: 'LINKEDIN',
+      display: CONTACT.linkedin.replace(/^https?:\/\/(www\.)?linkedin\.com\//, '').replace(/\/$/, ''),
+      href: CONTACT.linkedin,
+      badgeClass: 'bg-royal text-white',
+    });
+  contactTiles.push({
+    label: 'RESUME',
+    display: 'Ritesh_Choubey_Resume.pdf',
+    href: '/Ritesh_Choubey_Resume.pdf',
+    badgeClass: 'bg-ink text-white',
+    download: 'Ritesh_Choubey_Resume.pdf',
+  });
 
   const copyText = (label: string, text: string) => {
     void navigator.clipboard
@@ -56,27 +72,43 @@ export default function FinalBoss() {
       })
       .catch(() => {});
   };
-  if (CONTACT.linkedin)
-    contactTiles.push({
-      label: 'LINKEDIN',
-      display: CONTACT.linkedin.replace(/^https?:\/\/(www\.)?linkedin\.com\//, '').replace(/\/$/, ''),
-      href: CONTACT.linkedin,
-      badgeClass: 'bg-royal text-white',
-    });
-  if (CONTACT.github)
-    contactTiles.push({
-      label: 'GITHUB',
-      display: CONTACT.github.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''),
-      href: CONTACT.github,
-      badgeClass: 'bg-flame text-white',
-    });
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (state === 'sending') return;
+
+    const cleanName = name.trim();
+    const cleanEmail = email.trim();
+    const cleanMessage = message.trim();
+
+    if (cleanName.length < 1 || cleanName.length > 80) {
+      setState('error');
+      setError('Please enter your name (1–80 characters).');
+      return;
+    }
+    if (!EMAIL_RE.test(cleanEmail) || cleanEmail.length > 254) {
+      setState('error');
+      setError('Please enter a valid email address.');
+      return;
+    }
+    if (cleanMessage.length < 1 || cleanMessage.length > 2000) {
+      setState('error');
+      setError('Please enter a message (1–2000 characters).');
+      return;
+    }
+
+    const payloadHash = `${cleanName}|${cleanEmail.toLowerCase()}|${cleanMessage}`;
+    if (payloadHash === lastSubmittedHashRef.current) {
+      setState('error');
+      setError('This message was already submitted.');
+      return;
+    }
+
     setState('sending');
     setError('');
     try {
-      await submitContact(name.trim(), email.trim(), message.trim(), website);
+      await submitContact(cleanName, cleanEmail, cleanMessage, website);
+      lastSubmittedHashRef.current = payloadHash;
       setState('sent');
       setName('');
       setEmail('');
@@ -87,7 +119,7 @@ export default function FinalBoss() {
       setError(
         err instanceof Error
           ? err.message
-          : 'Could not reach the API. Message not sent — try again in a moment.',
+          : 'Could not reach the API. Message not sent — try email directly.',
       );
     }
   };
@@ -98,7 +130,7 @@ export default function FinalBoss() {
 
   return (
     <section
-      id="boss"
+      id="contact"
       className="relative overflow-hidden border-t-2 border-ink bg-sun px-4 pb-10 pt-16 sm:px-8 sm:pt-20 lg:px-16"
     >
       <span
@@ -112,10 +144,10 @@ export default function FinalBoss() {
           FINAL BOSS · READY PLAYER TWO?
         </p>
         <motion.h2
-          initial={reduce ? false : { opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-60px' }}
-          transition={{ duration: 0.55, ease: 'easeOut' }}
+          initial={reduce ? false : { y: 14 }}
+          whileInView={{ y: 0 }}
+          viewport={{ once: true, amount: 0.1 }}
+          transition={{ duration: 0.3, ease: 'easeOut' }}
           className="mt-4 font-display text-[clamp(4.2rem,11.5vw,10.5rem)] uppercase leading-[0.88] tracking-tight"
         >
           Insert
@@ -136,6 +168,7 @@ export default function FinalBoss() {
               >
                 <a
                   href={tile.href}
+                  download={tile.download}
                   target={tile.href.startsWith('http') ? '_blank' : undefined}
                   rel={tile.href.startsWith('http') ? 'noreferrer' : undefined}
                   className="min-w-0 flex-1 hover:underline"
@@ -161,13 +194,14 @@ export default function FinalBoss() {
                 ) : (
                   <a
                     href={tile.href}
-                    target="_blank"
-                    rel="noreferrer"
+                    download={tile.download}
+                    target={tile.href.startsWith('http') ? '_blank' : undefined}
+                    rel={tile.href.startsWith('http') ? 'noreferrer' : undefined}
                     aria-hidden="true"
                     tabIndex={-1}
                     className="shrink-0 font-cond text-2xl font-bold"
                   >
-                    ↗
+                    {tile.download ? '↓' : '↗'}
                   </a>
                 )}
               </li>
@@ -314,8 +348,8 @@ export default function FinalBoss() {
         </div>
 
         <footer className="mt-16 flex flex-wrap items-center justify-between gap-3 border-t-2 border-ink pt-6 font-mono text-[11px] font-bold tracking-[0.18em]">
-          <span>RITESH KUMAR CHOUBEY · BHOPAL, MP</span>
-          <span>JAVA · SPRING BOOT · REACT</span>
+          <span>RITESH CHOUBEY · INDIA</span>
+          <span>BACKEND DEVELOPER · JAVA · SPRING BOOT · PYTHON (EXPLORING)</span>
         </footer>
       </div>
     </section>

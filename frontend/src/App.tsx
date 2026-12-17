@@ -1,6 +1,7 @@
+import Achievements from './components/Achievements';
 import CharacterSelect from './components/CharacterSelect';
 import FinalBoss from './components/FinalBoss';
-import Hero from './components/Hero';
+import Hero from './components/Hero/Hero';
 import HighScores from './components/HighScores';
 import LevelBand from './components/LevelBand';
 import Nav from './components/Nav';
@@ -11,7 +12,7 @@ export default function App() {
   return (
     <div id="top" className="grain min-h-screen bg-cream font-cond text-ink antialiased">
       <Nav />
-      <main>
+      <main id="main-content">
         <Hero />
         <LevelBand level={1} />
         <SelectedWork />
@@ -20,6 +21,7 @@ export default function App() {
         <LevelBand level={3} />
         <CharacterSelect />
         <LevelBand level={4} />
+        <Achievements />
         <HighScores />
         <FinalBoss />
       </main>

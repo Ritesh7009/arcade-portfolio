@@ -1,0 +1,26 @@
+# Render Blueprint for arcade-portfolio backend (https://api.ritesh.dev).
+# Note: attaching a persistent disk for SQLite (/data/arcade.db) requires a
+# Render paid web service plan (Starter or higher). Free instances have ephemeral storage.
+services:
+  - type: web
+    name: ritesh-arcade-api
+    runtime: node
+    rootDir: backend
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    disk:
+      name: arcade-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DB_PATH
+        value: /data/arcade.db
+      - key: CORS_ORIGINS
+        value: https://ritesh.dev,https://www.ritesh.dev
+      - key: CONTACT_WEBHOOK_URL
+        sync: false
+
