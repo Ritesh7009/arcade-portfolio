@@ -114,6 +114,7 @@ export default function Hero() {
   const [soundOn, setSoundOn] = useState(false);
   const [submitState, setSubmitState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle');
   const [submitError, setSubmitError] = useState('');
+  const [submittedName, setSubmittedName] = useState('');
   const playerNameRef = useRef(loadPlayerName());
   const [playerName, setPlayerName] = useState(playerNameRef.current);
   const [paused, setPaused] = useState(false);
@@ -198,7 +199,9 @@ export default function Hero() {
             setSubmitError('');
             void submitScore(cleanName, finalScore, game)
               .then(() => {
-                if (matchIdRef.current === submitMatchId) setSubmitState('done');
+                if (matchIdRef.current !== submitMatchId) return;
+                setSubmittedName(cleanName);
+                setSubmitState('done');
               })
               .catch((err: unknown) => {
                 if (matchIdRef.current !== submitMatchId) return;
@@ -224,6 +227,7 @@ export default function Hero() {
     setPaused(false);
     setSubmitState('idle');
     setSubmitError('');
+    setSubmittedName('');
     setGameOver({ won: false, score: 0, newBest: false });
     session.resetGame(game, nextMode, inputRef.current);
   }, []);
@@ -246,6 +250,7 @@ export default function Hero() {
       setPaused(false);
       setSubmitState('idle');
       setSubmitError('');
+      setSubmittedName('');
       session.resetGame(session.game, 'match', inputRef.current);
     }
   }, []);
@@ -393,7 +398,7 @@ export default function Hero() {
 
   const onPongTouchStrip = (e: React.TouchEvent) => {
     const session = sessionRef.current;
-    if (!session || session.mode === 'over' || session.game !== 'pong') return;
+    if (!session || pausedRef.current || session.mode === 'over' || session.game !== 'pong') return;
     const touch = e.touches[0];
     if (!touch) return;
     registerInput();
@@ -403,7 +408,7 @@ export default function Hero() {
   const onCourtTouchStart = (e: React.TouchEvent) => {
     const session = sessionRef.current;
     const touch = e.touches[0];
-    if (!session || !touch || session.mode === 'over') return;
+    if (!session || !touch || pausedRef.current || session.mode === 'over') return;
     if (session.game === 'snake') {
       swipeStartRef.current = { x: touch.clientX, y: touch.clientY };
     } else if (session.game === 'breakout' || session.game === 'dodge') {
@@ -415,7 +420,7 @@ export default function Hero() {
   const onCourtTouchMove = (e: React.TouchEvent) => {
     const session = sessionRef.current;
     const touch = e.touches[0];
-    if (!session || !touch || session.mode === 'over') return;
+    if (!session || !touch || pausedRef.current || session.mode === 'over') return;
     if (session.game === 'breakout' || session.game === 'dodge') {
       registerInput();
       inputRef.current.pointerX = toCourtCoords(touch.clientX, touch.clientY).x;
@@ -427,7 +432,7 @@ export default function Hero() {
     const start = swipeStartRef.current;
     const touch = e.changedTouches[0];
     swipeStartRef.current = null;
-    if (!session || !start || !touch || session.game !== 'snake' || session.mode === 'over') return;
+    if (!session || !start || !touch || pausedRef.current || session.game !== 'snake' || session.mode === 'over') return;
     const dx = touch.clientX - start.x;
     const dy = touch.clientY - start.y;
     if (Math.hypot(dx, dy) < 22) return;
@@ -439,7 +444,7 @@ export default function Hero() {
 
   const pushSnakeDir = (dir: Dir) => {
     const session = sessionRef.current;
-    if (!session || session.game !== 'snake' || session.mode === 'over') return;
+    if (!session || pausedRef.current || session.game !== 'snake' || session.mode === 'over') return;
     registerInput();
     if (inputRef.current.snakeQueue.length < 3) inputRef.current.snakeQueue.push(dir);
   };
@@ -465,7 +470,10 @@ export default function Hero() {
     setSubmitError('');
     try {
       await submitScore(name, gameOver.score, activeGame);
-      if (matchIdRef.current === submitMatchId) setSubmitState('done');
+      if (matchIdRef.current === submitMatchId) {
+        setSubmittedName(name);
+        setSubmitState('done');
+      }
     } catch (err) {
       if (matchIdRef.current !== submitMatchId) return;
       setSubmitState('error');
@@ -740,7 +748,7 @@ export default function Hero() {
                   {gameOver.won ? (
                     submitState === 'done' ? (
                       <p className="mt-5 border-2 border-ink bg-sun px-4 py-3 font-mono text-sm font-bold">
-                        LOGGED AS {playerName.trim().toUpperCase()} — SEE LEVEL 04
+                        LOGGED AS {(submittedName || playerName.trim() || 'PLAYER').toUpperCase()} — SEE LEVEL 04
                       </p>
                     ) : (
                       <form onSubmit={onSubmitScore} className="mt-5">

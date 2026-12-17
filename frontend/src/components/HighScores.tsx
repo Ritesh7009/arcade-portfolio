@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { loadAchievements, loadScores } from '../api/client';
 import { fallbackAchievements, fallbackScores } from '../data/fallback';
@@ -30,12 +30,6 @@ export default function HighScores() {
   const [gameFilter, setGameFilter] = useState<ArcadeGame | 'all'>('all');
   const [scores, setScores] = useState<ScoreRow[]>(fallbackScores);
 
-  const refreshScores = useCallback((filter: ArcadeGame | 'all') => {
-    loadScores(filter === 'all' ? undefined : filter).then(({ data }) => {
-      setScores(data);
-    });
-  }, []);
-
   useEffect(() => {
     let alive = true;
     loadAchievements().then(({ data }) => {
@@ -47,11 +41,21 @@ export default function HighScores() {
   }, []);
 
   useEffect(() => {
-    refreshScores(gameFilter);
-    const onUpdate = () => refreshScores(gameFilter);
-    window.addEventListener('arcade:scores-updated', onUpdate);
-    return () => window.removeEventListener('arcade:scores-updated', onUpdate);
-  }, [gameFilter, refreshScores]);
+    let active = true;
+    let reqId = 0;
+    const refresh = () => {
+      const id = ++reqId;
+      loadScores(gameFilter === 'all' ? undefined : gameFilter).then(({ data }) => {
+        if (active && id === reqId) setScores(data);
+      });
+    };
+    refresh();
+    window.addEventListener('arcade:scores-updated', refresh);
+    return () => {
+      active = false;
+      window.removeEventListener('arcade:scores-updated', refresh);
+    };
+  }, [gameFilter]);
 
   return (
     <section id="scores" className="relative overflow-x-clip px-4 py-16 sm:px-8 sm:py-20 lg:px-16">

@@ -46,12 +46,15 @@ export default function FinalBoss() {
     });
 
   const copyText = (label: string, text: string) => {
-    void navigator.clipboard?.writeText(text).then(() => {
-      setCopiedLabel(label);
-      window.setTimeout(() => {
-        setCopiedLabel((prev) => (prev === label ? null : prev));
-      }, 1500);
-    });
+    void navigator.clipboard
+      ?.writeText(text)
+      .then(() => {
+        setCopiedLabel(label);
+        window.setTimeout(() => {
+          setCopiedLabel((prev) => (prev === label ? null : prev));
+        }, 1500);
+      })
+      .catch(() => {});
   };
   if (CONTACT.linkedin)
     contactTiles.push({

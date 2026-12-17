@@ -116,11 +116,8 @@ the fallback file by hand.
 
 ## Contact details
 
-This project ships with **no contact details in code** — the Final Boss
-contact form is the way in, and messages land in the backend database.
-If you want your details shown on the page, fill them in
-`frontend/src/config.ts` (`CONTACT`) and they will render in the Final
-Boss section. They are your details; adding them is your call.
+Contact details and social links render from `frontend/src/config.ts`
+(`CONTACT`) in the Final Boss section alongside the contact form.
 
 ## Environment variables (backend)
 

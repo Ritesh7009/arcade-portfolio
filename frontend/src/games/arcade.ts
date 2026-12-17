@@ -342,17 +342,23 @@ export class ArcadeSession {
     const bw = (w - padX * 2 - gap * (cols - 1)) / cols;
     const bh = 18;
     const palette = [COLORS.flame, COLORS.royal, COLORS.sun, COLORS.ink];
-    if (!resetAll && this.bricks.length > 0) return;
+    const prev = this.bricks;
+    const oldCols = prev.length > 0 ? Math.max(1, Math.round(prev.length / rows)) : 0;
     this.bricks = [];
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
+        let alive = true;
+        if (!resetAll && oldCols > 0) {
+          const oldC = Math.min(oldCols - 1, Math.floor((c * oldCols) / cols));
+          alive = prev[r * oldCols + oldC]?.alive ?? true;
+        }
         this.bricks.push({
           x: padX + c * (bw + gap),
           y: 22 + r * (bh + gap),
           w: bw,
           h: bh,
           color: palette[r % palette.length],
-          alive: true,
+          alive,
         });
       }
     }
