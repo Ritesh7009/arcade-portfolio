@@ -1,17 +1,16 @@
-# Arcade portfolio audit history
+# Final Audit Report — Arcade Portfolio (`ritesh.dev`)
 
-**Current correction pass** — See [PRODUCTION_READINESS_REPORT.md](PRODUCTION_READINESS_REPORT.md) for the latest measurements, limits, owner review and merge recommendation. Production requires explicit allowed origins, absolute DB_PATH and SQLite. The JSON override is restricted to development and tests. Use [DEPLOYMENT.md](DEPLOYMENT.md) for current commands.
-
-## Screencast follow-up
-
-The [follow-up review](PRODUCTION_READINESS_REPORT.md#screencast-follow-up-17-december-2026) covers the static build shown in the recording and the API-backed build. It records the preview, game input, navigation, mobile layout and contact changes separately from the original PR measurements.
-
-## Historical audit of 7842c26
-
-**Date:** 2026-12-17  
 **Branch:** `feat/portfolio-production-upgrade` (never pushed directly to `main`)  
 **Owner:** Ritesh Choubey  
-**Target Architecture:** Frontend (`https://ritesh.dev` on Vercel) + Backend API (`https://api.ritesh.dev` on Render/Railway with persistent SQLite disk)
+**Target Architecture:** Frontend (`https://ritesh.dev` on Vercel) + Backend API (`https://api.ritesh.dev` on Render with persistent SQLite disk)
+
+---
+
+## Latest Verification Snapshot (17 Dec 2026)
+
+- **Backend:** `npm run typecheck`, `npm run lint` (`oxlint`, 0 warnings/errors), `npm run check:fallback`, **13/13** `node:test` integration/reliability tests, and `tsc` build all **PASS**.
+- **Frontend:** `npm run typecheck`, `npm run lint` (`oxlint`, 0 warnings/errors across 38 files), **17/17** Vitest tests, and `vite build` all **PASS**.
+- **End-to-End (`e2e/verify.py`):** SQLite persistence + backup/restore, all **10** functional E2E checks, all **11** responsive widths (`320px`–`2560px`, zero horizontal overflow, full above-the-fold Hero cabinet at `1440×786`, `cabinetBottomPx = 771px`), `axe-core` WCAG 2.2 AA (`0` violations), and lab vitals (`LCP = 260 ms`, `CLS = 0.000016`) all **PASS**.
 
 ---
 

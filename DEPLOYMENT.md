@@ -4,7 +4,7 @@ The intended production setup is Vercel for the static React app and **one** Ren
 
 ## 1. Release prerequisites
 
-* Review [production readiness](PRODUCTION_READINESS_REPORT.md), the résumé and the exact PR head. Require green checks before an owner-approved merge. Keep the production branch on main.
+* Review [FINAL_AUDIT_REPORT.md](./FINAL_AUDIT_REPORT.md), the résumé and the exact PR head. Require green checks before an owner-approved merge. Keep the production branch on main.
 * Render requires a [paid web service and persistent disk](https://render.com/docs/disks) for durable SQLite. Check current pricing before authorizing anything. The free filesystem is ephemeral. Keep one instance, plan for restart downtime and take an independent encrypted backup before every migration.
 * Use Node 24.x and npm ci. Verify the exact release locally with the README commands. Never load production contact data or webhook credentials into a preview or CI job.
 

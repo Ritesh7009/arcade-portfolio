@@ -193,7 +193,7 @@ The Python runner manages the production API, isolated databases, Vite preview a
 * Each API process remembers up to 2,000 successful digests per route. Restart, expiration or eviction clears protection. Use a single instance. Contacts retain internal paragraphs and Unicode. Optional webhook delivery is best effort.
 * Pong opens by default. New Pong entries require an 11-point win, Snake and Breakout accept multiples of 10 through 500, and Dodge accepts positive integers through 5,000. Overall orders by raw score divided by the game maximum times 100, then newest ID, before taking ten rows. The UI labels client submissions as unverified. Existing rows retain raw points.
 
-See [production readiness](PRODUCTION_READINESS_REPORT.md) for measured results and owner review items.
+See [FINAL_AUDIT_REPORT.md](./FINAL_AUDIT_REPORT.md) for measured verification results and owner review items.
 
 ---
 
