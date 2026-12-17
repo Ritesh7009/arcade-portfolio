@@ -1,95 +1,45 @@
-# Ritesh Choubey — Backend Developer Portfolio (`ritesh.dev`)
+# Ritesh Choubey — Arcade portfolio
 
-Interactive developer portfolio built with a light-cream neo-brutalist arcade visual language (`#f5f0e4` cream, hard ink borders, offset shadows) paired with a real Node.js / Express / SQLite API, full project case studies, accessibility checks targeting WCAG 2.2 AA, and four playable canvas games.
+[Open the portfolio](https://ritesh-arcade-portfolio.onrender.com/) · [GitHub](https://github.com/Ritesh7009) · [LinkedIn](https://www.linkedin.com/in/riteshkumarchoubey/)
 
-- **Target Domain:** `https://ritesh.dev`
-- **API Target:** `https://api.ritesh.dev`
-- **Owner:** Ritesh Choubey ([github.com/Ritesh7009](https://github.com/Ritesh7009) · [linkedin.com/in/riteshkumarchoubey](https://www.linkedin.com/in/riteshkumarchoubey/))
+A React 19, TypeScript and Tailwind CSS portfolio with project case studies and four playable games. The public Render site serves a static Vite build. The browser stores the ten best scores per game. Clearing site storage removes these scores. The contact form opens a draft that the visitor sends from their email app. The optional Express and SQLite service supports shared scores and stored messages in full-stack mode.
 
----
+## Preview the static site
 
-## Overview & Key Features
+Use Node.js 24. From the repository root on Linux or macOS, run
 
-- **Recruiter-First Hero + Modular Arcade Engine (`frontend/src/components/Hero/`):** Prominent above-the-fold identity (`Backend Developer`), concise intro, direct `View Projects`, `Download Resume`, and `Contact Me` actions, paired with 4 playable canvas mini-games (`Pong`, `Snake`, `Breakout`, `Dodge`).
-- **Performance & Motion Discipline:** Pause, game over, tab hiding and offscreen `IntersectionObserver` suspend the `requestAnimationFrame` loop when scrolled away; `visibilitychange` auto-pauses active matches; Web Audio SFX stays `OFF` by default and releases its context when inactive; `prefers-reduced-motion` is respected across UI and game canvas physics; modal dialogs use lazy code-splitting and keyboard focus trapping.
-- **Selected Work & Case Studies (`SelectedWork.tsx`, `ProjectModal.tsx`):** Showcases `MandiSaathi`, `NetaWatch`, `KisanSarthi`, `RepoSentry AI`, and `NICSYS Tea` (with `ShopAura` under Additional Projects), using optimized WebP screenshots, problem/contribution framing, project outcomes, and keyboard-accessible case study modals.
-- **About, Categorized Skills, Achievements & Leaderboard:** Honest first-person bio (`3skill` internship + SATI Vidisha B.Tech CSE IoT ’28), category-filterable skills without fabricated percentages (`Python` and `FastAPI` clearly marked as learning), achievements separated from the optional client-submitted arcade leaderboard.
-- **Hardened Node.js + SQLite Backend (`backend/`):** Built-in `node:sqlite` (`WAL` mode, startup directory writability check, fail-fast production check), per-game score bounds, in-memory rate limiting, duplicate-submission prevention (`409`), honeypot filtering, non-PII request logging, security headers, and bundled fallback consistency check (`check:fallback`).
+```bash
+cd frontend
+npm ci --include=dev
+VITE_STATIC=true npm run build
+npm run preview
+```
 
----
+Open [the preview](http://localhost:4173). For deployment settings and branch selection, see [DEPLOYMENT.md](DEPLOYMENT.md).
 
-## Running without a backend
+## Content and source files
 
-The default build uses Express and SQLite. For an intentionally static preview, run `VITE_STATIC=true npm run build` in `frontend/` and serve `dist/`. It uses bundled content, keeps the best ten scores per game in that browser, and opens a draft in the visitor’s email app. The visitor must send the draft. Clearing browser storage removes local scores. Static builds never submit messages to the API or synchronize scores.
-
-For the full deployment, leave `VITE_STATIC` unset or set it to `false` and follow [DEPLOYMENT.md](DEPLOYMENT.md). A temporary API failure in that build still offers retries.
-
-## Project Screenshots
-
-| Project | Live Preview Asset |
+| Path | Purpose |
 | --- | --- |
-| **MandiSaathi** | [mandisaathi.webp](frontend/public/projects/mandisaathi.webp) |
-| **NetaWatch** | [netawatch.webp](frontend/public/projects/netawatch.webp) |
-| **KisanSarthi** | [kisansarthi.webp](frontend/public/projects/kisansarthi.webp) |
-| **NICSYS Tea** | [nicsys-tea.webp](frontend/public/projects/nicsys-tea.webp) |
+| `backend/src/data.ts` | Edit projects, skills and achievements here |
+| `frontend/src/data/fallback.ts` | Generated content used by the static site |
+| `frontend/src/config.ts` | Contact links |
+| `frontend/public/` | Résumé, project screenshots and sharing assets |
+| `frontend/src/components/Hero/` | Arcade interface and controls |
+| `frontend/src/games/arcade.ts` | Pong, Snake, Breakout and Dodge |
 
----
+After changing the portfolio data, run these commands from the repository root and commit both the source and generated files.
 
-## Architecture
-
-```
-Browser (https://ritesh.dev)
-  ├── Static React 19 + Vite + Tailwind v4 SPA (Vercel)
-  ├── Graceful fallback bundle (frontend/src/data/fallback.ts)
-  └── HTTPS JSON API requests (VITE_API_URL=https://api.ritesh.dev)
-         │
-         ▼
-Express 5 TypeScript API (Render / Docker)
-  ├── GET  /api/health
-  ├── GET  /api/projects | /api/stack | /api/achievements
-  ├── GET  /api/scores?game=pong|snake|breakout|dodge
-  ├── POST /api/scores   (bounded, rate-limited, duplicate-guarded)
-  ├── POST /api/contact  (validated, honeypot, webhook optional)
-  └── SQLite persistence (node:sqlite -> /data/arcade.db)
+```bash
+cd backend
+npm ci
+npm run gen:fallback
+npm run check:fallback
 ```
 
----
+## Full-stack local development
 
-## Repository Structure
-
-```
-.
-├── backend/
-│   ├── src/
-│   │   ├── data.ts          # Source of truth for projects, stack & achievements
-│   │   ├── db.ts            # SQLite store (WAL, dir check) + dev JSON fallback
-│   │   ├── routes.ts        # Validation, rate limits, duplicate guards, webhooks
-│   │   ├── contacts.ts      # CLI tool to read stored contact submissions
-│   │   └── index.ts         # Express server, CORS, security headers, graceful shutdown
-│   ├── scripts/
-│   │   ├── gen-fallback.ts  # Generates frontend/src/data/fallback.ts from data.ts
-│   │   └── check-fallback.ts# CI check verifying fallback.ts is in sync
-│   ├── test/api.test.ts     # Node test runner API & persistence tests
-│   └── Dockerfile
-├── frontend/
-│   ├── public/              # Static assets (Resume PDF, og-card.png, WebP screenshots)
-│   ├── src/
-│   │   ├── api/client.ts    # Typed API client with offline read fallback
-│   │   ├── components/Hero/ # Refactored Hero intro, cabinet UI & custom hooks
-│   │   ├── components/      # Nav, SelectedWork, ProjectModal, Profile, Skills, Contact
-│   │   └── games/arcade.ts  # Pure canvas Pong/Snake/Breakout/Dodge engine
-│   ├── Dockerfile & nginx.conf
-│   └── vercel.json
-├── e2e/portfolio_e2e.py     # Playwright E2E, responsive (320-2560px) & a11y suite
-├── docker-compose.yml       # Full stack local container setup with persistent volume
-├── render.yaml              # Render blueprint for backend + persistent disk
-├── DEPLOYMENT.md            # Step-by-step Vercel + Render + ritesh.dev guide
-└── .github/workflows/ci.yml # CI pipeline (backend + frontend tests, typecheck & builds)
-```
-
----
-
-## Local Development Setup
+Leave `VITE_STATIC` unset or set it to `false` to use the API. Rebuild after changing this setting.
 
 **Prerequisites:** Node.js `24.x` with built-in `node:sqlite` and bundled npm. Run `nvm use` at the repository root.
 
@@ -129,7 +79,8 @@ Express 5 TypeScript API (Render / Docker)
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `VITE_API_URL` | `""` (relative `/api`) | Set to `https://api.ritesh.dev` in production |
+| `VITE_STATIC` | unset | Set to `true` at build time for the static portfolio |
+| `VITE_API_URL` | `""` (relative `/api`) | Leave blank for the local proxy or static site. Use an HTTPS origin for a separately hosted API |
 
 ---
 
@@ -147,7 +98,7 @@ docker compose up --build
 
 ---
 
-## API Reference
+## Optional API reference
 
 | Method & Endpoint | Description | Notes |
 | --- | --- | --- |
@@ -187,28 +138,8 @@ bash e2e/docker-smoke.sh
 
 The Python runner manages the production API, isolated databases, Vite preview and Playwright tests. It disables external notifications and tests recovery, preflight, accessibility, keyboard and touch flows, all 11 widths and intentional offline recovery. Set E2E_SCREENSHOT_DIR to keep screenshots in a specific directory. The Docker test creates and removes a separate project and volume. CI runs both suites and collects browser diagnostics on failure. Lighthouse runs as an advisory report without a score gate.
 
-## Submission and ranking behavior
+## API submission and ranking behavior
 
 * Real writes require HTTP 201 and a positive record ID. The existing honeypot returns a decoy ID of zero without storing or notifying. Invalid input returns 400, confirmed repeats 409, rate limits 429 and unavailable storage 503. Timeout leaves storage uncertain. Retry the same submission to let the server detect recent duplicates.
 * Each API process remembers up to 2,000 successful digests per route. Restart, expiration or eviction clears protection. Use a single instance. Contacts retain internal paragraphs and Unicode. Optional webhook delivery is best effort.
 * Pong opens by default. New Pong entries require an 11-point win, Snake and Breakout accept multiples of 10 through 500, and Dodge accepts positive integers through 5,000. Overall orders by raw score divided by the game maximum times 100, then newest ID, before taking ten rows. The UI labels client submissions as unverified. Existing rows retain raw points.
-
-See [FINAL_AUDIT_REPORT.md](./FINAL_AUDIT_REPORT.md) for measured verification results and owner review items.
-
----
-
-## Updating Portfolio Content
-
-`backend/src/data.ts` is the single source of truth for projects, stack, and achievements. After editing `backend/src/data.ts`, regenerate the frontend offline fallback bundle and confirm sync:
-
-```bash
-cd backend && npm run gen:fallback && npm run check:fallback
-```
-
-CI automatically runs `npm run check:fallback` and fails if `frontend/src/data/fallback.ts` is out of date.
-
----
-
-## Deployment & Operations
-
-See [DEPLOYMENT.md](./DEPLOYMENT.md) for complete step-by-step instructions covering Vercel (`ritesh.dev`), Render (`api.ritesh.dev`), persistent disk configuration, DNS records, HTTPS checks, SQLite backup/restore commands, and deployment rollback.

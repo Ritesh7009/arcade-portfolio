@@ -1,16 +1,34 @@
 # Deploying ritesh.dev
 
-The intended production setup is Vercel for the static React app and **one** Render web service for Express and SQLite. This is a release runbook. Running the tests requires neither provider, DNS changes nor a subscription.
+The [portfolio on Render](https://ritesh-arcade-portfolio.onrender.com/) uses a Static Site. The frontend reads bundled content, saves scores in browser storage and opens contact drafts in the visitor's mail app. No database or API service is required for this deployment.
 
-## 1. Release prerequisites
+## Render settings
 
-* Review [FINAL_AUDIT_REPORT.md](./FINAL_AUDIT_REPORT.md), the résumé and the exact PR head. Require green checks before an owner-approved merge. Keep the production branch on main.
-* Render requires a [paid web service and persistent disk](https://render.com/docs/disks) for durable SQLite. Check current pricing before authorizing anything. The free filesystem is ephemeral. Keep one instance, plan for restart downtime and take an independent encrypted backup before every migration.
-* Use Node 24.x and npm ci. Verify the exact release locally with the README commands. Never load production contact data or webhook credentials into a preview or CI job.
+| Setting | Value |
+| --- | --- |
+| Repository | `Ritesh7009/arcade-portfolio` |
+| Deployment branch | `deploy/render-static` |
+| Root directory | `frontend` |
+| Build command | `npm ci --include=dev && npm run build` |
+| Publish directory | `dist` |
+| Node.js | 24.x |
+| Build environment | `VITE_STATIC=true`, leave `VITE_API_URL` unset |
+| Auto-deploy | Off |
 
-## 2. Backend on Render
+Vite embeds public environment values during the build. Never put secrets in a `VITE_` variable.
 
-After release approval, connect the repository under **New → Blueprint** and select the reviewed main revision of [render.yaml](render.yaml). Review the initial deployment and billing before applying it. The blueprint disables automatic deploys. Use a manual deploy for future releases. Check the [Blueprint fields](https://render.com/docs/blueprint-spec) and [runtime selection](https://render.com/docs/node-version).
+## Release and verify
+
+1. Run the [static preview](README.md#preview-the-static-site) and review CI on the intended revision. For content changes, commit the regenerated frontend data.
+2. Merge the reviewed changes into `deploy/render-static` and check the commit on that branch. A push to `main` alone does not publish changes.
+3. In the Render dashboard, open `ritesh-arcade-portfolio` and choose **Manual Deploy → Deploy latest commit**. Confirm the deployed commit matches the intended revision.
+4. Check the Render URL first. Open a project, download the résumé, play a game and reload to check local scores. Verify the contact form opens a draft without sending it.
+5. For `ritesh.dev` and `www.ritesh.dev`, compare Name.com DNS records with the values in Render's **Custom Domains** settings. Check certificate status, HTTPS and the redirect to the preferred hostname. See [Render custom domains](https://render.com/docs/custom-domains).
+6. If a release fails, restore the last working deployment in Render and reconcile the branch before the next release.
+
+## Optional API deployment
+
+Only use this section if enabling shared scores or server-side contact storage. Configure a separate Node service with durable SQLite storage. Build the frontend with `VITE_STATIC` unset and `VITE_API_URL` set to the API's HTTPS origin. Adjust allowed origins to match the actual frontend domains.
 
 | Setting | Value |
 | --- | --- |
@@ -21,7 +39,7 @@ After release approval, connect the repository under **New → Blueprint** and s
 | Disk | arcade-data, 1 GB initially, mounted at /data |
 | NODE_ENV | production |
 | NODE_VERSION | 24.x |
-| PORT | Render-provided integer, 1–65535 |
+| PORT | Service-provided integer, 1–65535 |
 | DB_PATH | /data/arcade.db |
 | ALLOW_JSON_FALLBACK | false |
 | CORS_ORIGINS | https://ritesh.dev,https://www.ritesh.dev |
@@ -31,31 +49,7 @@ Confirm the mount in the dashboard and shell before accepting writes. An absolut
 
 CORS values are exact serialized origins, with no trailing slash, path, wildcard or empty entry. Browser requests from other origins receive 403. Origin-free requests such as health probes work. CORS provides no authentication. Do not expose the contacts CLI over HTTP. The only HTTP production exceptions are explicitly listed localhost and 127.0.0.1 origins on ports 5173 (Compose) and 4173 (local preview). Keep them out of hosted settings.
 
-## 3. Domains and frontend
-
-1. Under Render service settings add api.ritesh.dev as a [custom domain](https://render.com/docs/custom-domains). Use the exact CNAME target supplied by Render, verify ownership and wait for HTTPS before building the frontend.
-2. Import the same repository in Vercel. Select frontend as root, Vite preset, [Node 24.x](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions), install `npm ci --include=dev`, build `npm run build`, output dist. Enable system environment variables so the build sees VERCEL=1. Set production VITE_API_URL=https://api.ritesh.dev and leave VITE_STATIC unset or false. Rebuild when changing either value. A build with VITE_STATIC=true uses email drafts and browser storage, bypassing the API. Vite embeds this public value. Never expose credentials via VITE_ variables.
-3. Keep previews isolated with their own API and exact allowlist. Random preview hosts have no production CORS access. Disable previews if no separate environment exists.
-4. In [Vercel Domains](https://vercel.com/docs/domains/working-with-domains/add-a-domain) add ritesh.dev as primary and www.ritesh.dev as a permanent redirect to it. Use only the displayed DNS values for apex and www. Verify certificates and the 308 redirect. The canonical URL is https://ritesh.dev/.
-5. Review [Vercel configuration](https://vercel.com/docs/project-configuration/vercel-json) and [route syntax](https://vercel.com/docs/errors/invalid-route-source). Only extensionless SPA paths should rewrite. Missing files and API paths must not return a successful HTML shell. Hashed assets cache for a year, screenshots for a week, and the résumé revalidates. Nginx provides the local equivalent with an API proxy.
-
-## 4. Owner release checks
-
-Run read-only checks after domain cutover.
-
-```bash
-curl -fsS https://api.ritesh.dev/api/health
-curl -i -X OPTIONS https://api.ritesh.dev/api/contact -H 'Origin: https://ritesh.dev' -H 'Access-Control-Request-Method: POST' -H 'Access-Control-Request-Headers: content-type'
-curl -i https://api.ritesh.dev/api/projects -H 'Origin: https://untrusted.example'
-curl -I https://www.ritesh.dev/
-for path in / /about /robots.txt /sitemap.xml /og-card.png /Ritesh_Choubey_Resume.pdf /assets/missing.js /api/missing; do
-  curl -sSI "https://ritesh.dev$path"
-done
-```
-
-Expect SQLite health 200, preflight 204 with exact allowed origin, forbidden origin 403, www 308, valid resources 200 with correct MIME and both missing resources 404. Inspect nosniff, frame, referrer, permissions and cache headers. Check the actual PDF and social card. Verify durable writes across a restart in staging with synthetic submissions and notifications disabled.
-
-## 5. Private operations
+## Optional API operations
 
 From the backend working directory in an authorized private shell after building, run `npm run contacts` (Docker equivalent `docker compose exec backend node dist/contacts.js`). It prints private messages. Do not pipe to shared logs or tickets. A real 201 with positive id confirms storage only. The optional webhook sends name, email, message, timestamp and ID after insertion. Review receiver compatibility and retention. It has a five-second timeout, no redirects and no automatic retries. A rejected delivery leaves the message available in SQLite. Verify through the CLI if delivery is uncertain.
 
@@ -74,6 +68,6 @@ The script uses SQLite VACUUM INTO for a consistent committed snapshot, checks i
 1. Quiesce writes. Save a fresh recovery point. Put the verified snapshot on the attached disk through a private channel.
 2. Run `node dist/backup.js "$snapshot" /data/arcade-restored.db` with an unused target path. Check counts privately. The script refuses existing destinations and sidecars.
 3. Stop the old writer before switching. Set DB_PATH to the restored file and restart the single service. Verify health, scores and private retrieval. Reconcile any submissions after the snapshot before reopening traffic. Preserve the previous DB and its matching WAL/SHM together until recovery is confirmed.
-4. For code rollback, select the previous verified deployment in Vercel or Render and verify schema compatibility first. Application rollback does not restore SQLite. Revert DB_PATH only after stopping the writer and accounting for any intervening writes.
+4. For code rollback, select the previous verified deployment on the hosting provider and verify schema compatibility first. Application rollback does not restore SQLite. Revert DB_PATH only after stopping the writer and accounting for any intervening writes.
 
 The automated rehearsal in `python3 e2e/verify.py` uses only temporary databases. The Docker smoke test removes only its own generated Compose project and volume. Never use volume deletion on a real deployment.
