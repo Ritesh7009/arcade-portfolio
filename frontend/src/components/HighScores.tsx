@@ -65,7 +65,7 @@ export default function HighScores() {
             </h2>
           </div>
           <p className="border-2 border-ink bg-panel px-3 py-1 font-mono text-[10px] font-bold tracking-[0.14em] text-faded">
-            CLIENT-SUBMITTED SCORES · UNVERIFIED
+            {import.meta.env.VITE_STATIC === 'true' ? 'SCORES SAVED IN THIS BROWSER ONLY' : 'CLIENT-SUBMITTED SCORES · UNVERIFIED'}
           </p>
         </div>
 

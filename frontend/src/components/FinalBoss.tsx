@@ -97,6 +97,13 @@ export default function FinalBoss() {
       return;
     }
 
+    if (import.meta.env.VITE_STATIC === 'true') {
+      setState('idle');
+      setError('');
+      const body = cleanMessage + '\n\n' + cleanName + '\n' + cleanEmail;
+      window.location.href = 'mailto:' + CONTACT.email + '?subject=' + encodeURIComponent('Portfolio inquiry from ' + cleanName) + '&body=' + encodeURIComponent(body);
+      return;
+    }
     sending.current = true;
     setState('sending');
     setError('');
@@ -212,7 +219,7 @@ export default function FinalBoss() {
             className="hard-shadow border-2 border-ink bg-panel p-6 sm:p-7"
           >
             <p className="font-mono text-[11px] font-bold tracking-[0.2em]">
-              SEND A MESSAGE
+              {import.meta.env.VITE_STATIC === 'true' ? 'DRAFT AN EMAIL · SEND IN YOUR MAIL APP' : 'SEND A MESSAGE'}
             </p>
             <div className="sr-only" aria-hidden="true">
               <label htmlFor="contact-website">Website</label>
@@ -279,7 +286,7 @@ export default function FinalBoss() {
               disabled={state === 'sending'}
               className="hard-shadow-md btn-press mt-6 w-full border-2 border-ink bg-royal px-6 py-4 font-mono text-sm font-bold tracking-[0.14em] text-white disabled:opacity-60 sm:w-auto"
             >
-              {state === 'sending' ? 'SENDING…' : 'PRESS START — SEND MESSAGE'}
+              {state === 'sending' ? 'SENDING…' : import.meta.env.VITE_STATIC === 'true' ? 'OPEN EMAIL APP ↗' : 'PRESS START — SEND MESSAGE'}
             </button>
             {state === 'sent' && (
               <p
