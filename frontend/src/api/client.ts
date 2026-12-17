@@ -16,6 +16,8 @@ import type { Achievement, ArcadeGame, DataSource, Project, ScoreRow, Skill } fr
  * with a human-readable message the UI can show honestly.
  */
 
+class ApiError extends Error {}
+
 const TIMEOUT_MS = 4000;
 
 async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
@@ -24,7 +26,7 @@ async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     const headers: HeadersInit = {
       ...(init?.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-      ...(init?.headers ?? {}),
+      ...init?.headers,
     };
     const res = await fetch(`${API_BASE}${path}`, {
       ...init,
@@ -47,12 +49,21 @@ async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
         Array.isArray((body as { details: unknown }).details)
           ? ((body as { details: string[] }).details as string[])
           : [];
-      throw new Error(details.length > 0 ? `${message}: ${details.join('; ')}` : message);
+      throw new ApiError(details.length > 0 ? `${message}: ${details.join('; ')}` : message);
     }
     if (body === null || typeof body !== 'object') {
-      throw new Error('API returned an unexpected non-JSON response');
+      throw new ApiError('API returned an unexpected non-JSON response');
+    }
+    if (init?.method === 'POST' && res.status !== 201) {
+      throw new ApiError('The server did not confirm storage. Please retry.');
     }
     return body as T;
+  } catch (error) {
+    if (controller.signal.aborted) throw new ApiError('Request timed out. Please retry.');
+    if (error instanceof TypeError && init?.method === 'POST') {
+      throw new ApiError('Connection lost. Storage unconfirmed. Please retry.');
+    }
+    throw error;
   } finally {
     window.clearTimeout(timer);
   }
@@ -61,6 +72,7 @@ async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
 export interface Loaded<T> {
   data: T;
   source: DataSource;
+  failure?: 'offline' | 'temporary';
 }
 
 async function loadWithFallback<Raw, T>(
@@ -70,9 +82,13 @@ async function loadWithFallback<Raw, T>(
 ): Promise<Loaded<T>> {
   try {
     const body = await fetchJson<Raw>(path);
-    return { data: pick(body), source: 'api' };
-  } catch {
-    return { data: fallback, source: 'fallback' };
+    const data = pick(body);
+    if (!Array.isArray(data)) throw new ApiError('Invalid response');
+    // The bundled content usually matches production. Keep its identity to skip a second render.
+    const unchanged = data.length > 0 && JSON.stringify(data) === JSON.stringify(fallback);
+    return { data: unchanged ? fallback : data, source: 'api' };
+  } catch (error) {
+    return { data: fallback, source: 'fallback', failure: error instanceof ApiError ? 'temporary' : 'offline' };
   }
 }
 
@@ -108,6 +124,8 @@ export async function submitScore(
     method: 'POST',
     body: JSON.stringify({ name, score, game }),
   });
+  if (!Number.isInteger(body.score?.id) || body.score.id <= 0 || body.score.score !== score ||
+      body.score.game !== game) throw new ApiError('Score storage unconfirmed. Please retry.');
   // Let the HighScores section know to refresh.
   window.dispatchEvent(new CustomEvent('arcade:scores-updated', { detail: { game } }));
   return body.score;
@@ -119,8 +137,11 @@ export async function submitContact(
   message: string,
   website = '',
 ): Promise<void> {
-  await fetchJson<{ ok: true; id: number }>('/api/contact', {
+  const body = await fetchJson<{ ok: true; id: number }>('/api/contact', {
     method: 'POST',
     body: JSON.stringify({ name, email, message, website }),
   });
+  if (body.ok !== true || !Number.isInteger(body.id) || body.id <= 0) {
+    throw new ApiError('Message storage unconfirmed. Please retry.');
+  }
 }

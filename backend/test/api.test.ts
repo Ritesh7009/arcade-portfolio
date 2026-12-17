@@ -21,7 +21,7 @@ describe('arcade portfolio API', () => {
 
     const app = express();
     app.use(express.json());
-    app.use('/api', createRouter(store, { scoreLimit: 5, contactLimit: 4, rateLimitWindowMs: 60_000 }));
+    app.use('/api', createRouter(store, { scoreLimit: 20, contactLimit: 5, rateLimitWindowMs: 60_000 }));
 
     await new Promise<void>((resolve) => {
       server = app.listen(0, '127.0.0.1', () => {
@@ -36,6 +36,30 @@ describe('arcade portfolio API', () => {
     await new Promise<void>((resolve) => server.close(() => resolve()));
     store.close();
     rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  it('returns health, projects, stack, and achievements payloads', async () => {
+    const health = await fetch(`${baseUrl}/api/health`);
+    assert.equal(health.status, 200);
+    const healthBody = (await health.json()) as { status: string; store: string };
+    assert.equal(healthBody.status, 'ok');
+    assert.equal(healthBody.store, store.kind);
+
+    const projRes = await fetch(`${baseUrl}/api/projects`);
+    assert.equal(projRes.status, 200);
+    const projBody = (await projRes.json()) as { projects: Array<{ id: string; featured: boolean }> };
+    assert.equal(projBody.projects.length, projects.length);
+    assert.equal(projBody.projects.filter((p) => p.featured).length, 5);
+
+    const stackRes = await fetch(`${baseUrl}/api/stack`);
+    assert.equal(stackRes.status, 200);
+    const stackBody = (await stackRes.json()) as { stack: unknown[] };
+    assert.equal(stackBody.stack.length, stack.length);
+
+    const achRes = await fetch(`${baseUrl}/api/achievements`);
+    assert.equal(achRes.status, 200);
+    const achBody = (await achRes.json()) as { achievements: unknown[] };
+    assert.equal(achBody.achievements.length, achievements.length);
   });
 
   it('starts with an empty real leaderboard before any player submits', () => {
@@ -89,6 +113,27 @@ describe('arcade portfolio API', () => {
 
     const badGame = await fetch(`${baseUrl}/api/scores?game=tetris`);
     assert.equal(badGame.status, 400);
+
+    const dup = await fetch(`${baseUrl}/api/scores`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'SERPENT', score: 80, game: 'snake' }),
+    });
+    assert.equal(dup.status, 409);
+
+    const breakout = await fetch(`${baseUrl}/api/scores`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'BRICK', score: 420, game: 'breakout' }),
+    });
+    assert.equal(breakout.status, 201);
+
+    const dodge = await fetch(`${baseUrl}/api/scores`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'DODGER', score: 95, game: 'dodge' }),
+    });
+    assert.equal(dodge.status, 201);
   });
 
   it('validates contacts, ignores honeypot fills, and stores real messages', async () => {
@@ -125,6 +170,36 @@ describe('arcade portfolio API', () => {
     const saved = store.listContacts();
     assert.equal(saved.length, 1);
     assert.equal(saved[0]?.email, 'rohan@example.com');
+
+    const dupContact = await fetch(`${baseUrl}/api/contact`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Rohan',
+        email: 'rohan@example.com',
+        message: 'Let us build something.',
+      }),
+    });
+    assert.equal(dupContact.status, 409);
+  });
+
+  it('persists SQLite data across store close and reopen and enforces requireSqlite', () => {
+    const reopenPath = join(tmpDir, 'persist.db');
+    const first = createStore(reopenPath, { requireSqlite: true });
+    first.addScore('PERSIST', 9, 'pong');
+    first.addContact('Tester', 'tester@example.com', 'Persist check');
+    first.close();
+
+    const second = createStore(reopenPath, { requireSqlite: true });
+    const pongScores = second.topScores(10, 'pong');
+    assert.ok(pongScores.some((s) => s.name === 'PERSIST' && s.score === 9));
+    assert.equal(second.listContacts().length, 1);
+    second.close();
+
+    assert.throws(
+      () => createStore(join(tmpDir, 'fail.db'), { requireSqlite: true, sqliteLoader: () => null }),
+      /SQLite persistence is required/,
+    );
   });
 
   it('rate-limits rapid POST bursts', async () => {

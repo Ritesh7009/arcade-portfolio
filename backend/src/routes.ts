@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import {
   achievements,
@@ -16,6 +17,9 @@ import type { ContactRow, Store } from './db.js';
  */
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const CONTROL_CHARS_RE = /[\p{Cc}\u2028\u2029]/u;
+const DUPLICATE_SCORE_WINDOW_MS = 30_000;
+const DUPLICATE_CONTACT_WINDOW_MS = 5 * 60_000;
 
 function isArcadeGame(value: unknown): value is ArcadeGame {
   return typeof value === 'string' && (ARCADE_GAMES as readonly string[]).includes(value);
@@ -24,6 +28,7 @@ function isArcadeGame(value: unknown): value is ArcadeGame {
 export interface RouterOptions {
   contactWebhookUrl?: string;
   rateLimitWindowMs?: number;
+  now?: () => number;
   scoreLimit?: number;
   contactLimit?: number;
 }
@@ -31,9 +36,37 @@ export interface RouterOptions {
 function readString(body: unknown, field: string): string {
   if (body !== null && typeof body === 'object' && field in body) {
     const value = (body as Record<string, unknown>)[field];
-    if (typeof value === 'string') return value.trim();
+    if (typeof value !== 'string') return '';
+    if (field === 'message') {
+      return value.replace(/\r\n?/g, '\n').replace(/\p{Cc}/gu, c => c === '\n' || c === '\t' ? c : '').trim();
+    }
+    if (field === 'website') return value.trim();
+    return CONTROL_CHARS_RE.test(value) ? '' : value.trim();
   }
   return '';
+}
+
+function digest(...fields: unknown[]) {
+  return createHash('sha256').update(JSON.stringify(fields)).digest('hex');
+}
+
+// One process, synchronous Store writes. Never await between has, insert and record.
+function recentSubmissions(ttl: number, now = Date.now) {
+  const expires = new Map<string, number>();
+  return {
+    has(key: string) {
+      const time = now();
+      for (const [id, deadline] of expires) {
+        if (deadline > time) break;
+        expires.delete(id);
+      }
+      return expires.has(key);
+    },
+    record(key: string) {
+      if (expires.size >= 2000) expires.delete(expires.keys().next().value!);
+      expires.set(key, now() + ttl);
+    },
+  };
 }
 
 function badRequest(res: Response, details: string[]): void {
@@ -59,24 +92,39 @@ function rateLimit(max: number, windowMs: number) {
         if (times.every((ts) => now - ts >= windowMs)) hits.delete(ip);
       }
     }
+    if (hits.size > 5000) hits.delete(hits.keys().next().value!);
     next();
   };
 }
 
 function notifyWebhook(url: string, row: ContactRow): void {
-  const summary = `New portfolio message from ${row.name} (${row.email}): ${row.message}`;
+  const summary = `New portfolio contact submission (#${row.id})`;
   void fetch(url, {
     method: 'POST',
+    redirect: 'error',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       content: summary,
       text: summary,
-      contact: row,
+      contact: {
+        id: row.id,
+        name: row.name,
+        email: row.email,
+        message: row.message,
+        createdAt: row.createdAt,
+      },
     }),
     signal: AbortSignal.timeout(5000),
-  }).catch((err: unknown) => {
-    console.error('Contact webhook failed:', err);
-  });
+  })
+    .then((res) => {
+      void res.body?.cancel().catch(() => {});
+      if (!res.ok) {
+        console.error(`Contact webhook returned HTTP ${res.status} for submission #${row.id}`);
+      }
+    })
+    .catch(() => {
+      console.error('Contact webhook delivery failed for submission #' + row.id);
+    });
 }
 
 export function createRouter(store: Store, options: RouterOptions = {}): Router {
@@ -85,8 +133,17 @@ export function createRouter(store: Store, options: RouterOptions = {}): Router 
   const scoreLimiter = rateLimit(options.scoreLimit ?? 10, windowMs);
   const contactLimiter = rateLimit(options.contactLimit ?? 5, windowMs);
   const webhookUrl = options.contactWebhookUrl?.trim() || '';
+  const recentScoreKeys = recentSubmissions(DUPLICATE_SCORE_WINDOW_MS, options.now);
+  const recentContactKeys = recentSubmissions(DUPLICATE_CONTACT_WINDOW_MS, options.now);
 
   router.get('/health', (_req: Request, res: Response) => {
+    res.set('Cache-Control', 'no-store');
+    try {
+      store.checkHealth();
+    } catch {
+      res.status(503).json({ status: 'unavailable' });
+      return;
+    }
     res.json({ status: 'ok', store: store.kind, time: new Date().toISOString() });
   });
 
@@ -104,24 +161,29 @@ export function createRouter(store: Store, options: RouterOptions = {}): Router 
 
   router.get('/scores', (req: Request, res: Response) => {
     const rawGame = req.query['game'];
-    if (rawGame !== undefined) {
-      if (!isArcadeGame(rawGame)) {
-        badRequest(res, [`game must be one of: ${ARCADE_GAMES.join(', ')}`]);
+    try {
+      if (rawGame !== undefined) {
+        if (!isArcadeGame(rawGame)) {
+          badRequest(res, [`game must be one of: ${ARCADE_GAMES.join(', ')}`]);
+          return;
+        }
+        res.json({ scores: store.topScores(10, rawGame) });
         return;
       }
-      res.json({ scores: store.topScores(10, rawGame) });
-      return;
+      res.json({ scores: store.topScores(10) });
+    } catch {
+      console.error('Failed to read scores');
+      res.status(503).json({ error: 'Leaderboard temporarily unavailable' });
     }
-    res.json({ scores: store.topScores(10) });
   });
 
   router.post('/scores', scoreLimiter, (req: Request, res: Response) => {
-    const name = readString(req.body, 'name');
+    const name = readString(req.body, 'name').replace(/\s+/g, ' ');
     const bodyObj = req.body !== null && typeof req.body === 'object' ? (req.body as Record<string, unknown>) : null;
     const rawScore = bodyObj ? bodyObj['score'] : undefined;
     const rawGame = bodyObj ? bodyObj['game'] : undefined;
     const score = typeof rawScore === 'number' ? rawScore : Number.NaN;
-    const game: ArcadeGame = rawGame === undefined ? 'pong' : isArcadeGame(rawGame) ? rawGame : 'pong';
+    const game = isArcadeGame(rawGame) ? rawGame : 'pong';
 
     const details: string[] = [];
     if (rawGame !== undefined && !isArcadeGame(rawGame)) {
@@ -131,16 +193,35 @@ export function createRouter(store: Store, options: RouterOptions = {}): Router 
       details.push('name must be 1-24 characters');
     }
     const maxScore = GAME_MAX_SCORE[game];
-    if (!Number.isInteger(score) || score < 0 || score > maxScore) {
-      details.push(`score must be a whole number between 0 and ${maxScore}`);
+    // Only a win unlocks Pong submission. Other games accept any positive run.
+    if (game === 'pong' && score !== maxScore) {
+      details.push('Pong leaderboard entries require an 11-point win');
+    }
+    if (!Number.isInteger(score) || score < 1 || score > maxScore) {
+      details.push(`score must be a whole number between 1 and ${maxScore}`);
+    }
+    if ((game === 'snake' || game === 'breakout') && score % 10 !== 0) {
+      details.push('Snake and Breakout scores must be multiples of 10');
     }
     if (details.length > 0) {
       badRequest(res, details);
       return;
     }
 
-    const row = store.addScore(name, score, game);
-    res.status(201).json({ score: row });
+    const dedupeKey = digest(req.ip, game, name.toUpperCase(), score);
+    if (recentScoreKeys.has(dedupeKey)) {
+      res.status(409).json({ error: 'Duplicate score submission ignored — wait a moment before submitting again.' });
+      return;
+    }
+
+    try {
+      const row = store.addScore(name, score, game);
+      recentScoreKeys.record(dedupeKey);
+      res.status(201).json({ score: row });
+    } catch {
+      console.error('Failed to persist score');
+      res.status(503).json({ error: 'Could not save score right now' });
+    }
   });
 
   router.post('/contact', contactLimiter, (req: Request, res: Response) => {
@@ -169,9 +250,23 @@ export function createRouter(store: Store, options: RouterOptions = {}): Router 
       return;
     }
 
-    const row = store.addContact(name, email, message);
-    if (webhookUrl) notifyWebhook(webhookUrl, row);
+    const dedupeKey = digest(req.ip, email.toLowerCase(), message);
+    if (recentContactKeys.has(dedupeKey)) {
+      res.status(409).json({ error: 'This message was already received recently.' });
+      return;
+    }
+
+    let row: ContactRow;
+    try {
+      row = store.addContact(name, email, message);
+    } catch {
+      console.error('Failed to persist contact submission');
+      res.status(503).json({ error: 'Could not save message right now — please try email instead.' });
+      return;
+    }
+    recentContactKeys.record(dedupeKey);
     res.status(201).json({ ok: true, id: row.id });
+    if (webhookUrl) notifyWebhook(webhookUrl, row);
   });
 
   return router;

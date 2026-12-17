@@ -5,3 +5,7 @@ data
 *.log
 .DS_Store
 
+
+.env.*
+*.db*
+*.sqlite*

@@ -1,3 +1,4 @@
+import { readConfig } from './config.js';
 import cors from 'cors';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { createStore } from './db.js';
@@ -10,19 +11,28 @@ try {
   // No .env file — defaults below apply. See .env.example.
 }
 
-const port = Number(process.env.PORT) || 4000;
-const dbPath = process.env.DB_PATH ?? './data/arcade.db';
-const contactWebhookUrl = process.env.CONTACT_WEBHOOK_URL ?? '';
-const corsOrigins = (process.env.CORS_ORIGINS ?? 'http://localhost:5173,http://127.0.0.1:5173')
-  .split(',')
-  .map((origin) => origin.trim())
-  .filter(Boolean);
-
-const store = createStore(dbPath);
+const { port, dbPath, corsOrigins, contactWebhookUrl, requireSqlite } = readConfig(process.env);
+process.umask(0o077);
+const store = createStore(dbPath, { requireSqlite });
 
 const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', 'loopback, linklocal, uniquelocal');
+app.use((_req: Request, res: Response, next: NextFunction) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  next();
+});
+app.use((req: Request, res: Response, next: NextFunction) => {
+  const startedAt = Date.now();
+  res.on('finish', () => {
+    // Log only non-PII metadata (never log contact/score bodies or email addresses).
+    console.log(`${req.method} ${req.route?.path ?? 'unmatched'} ${res.statusCode} ${Date.now() - startedAt}ms`);
+  });
+  next();
+});
 app.use(
   cors({
     origin(origin, callback) {
@@ -30,7 +40,7 @@ app.use(
       if (!origin || corsOrigins.includes(origin)) {
         callback(null, true);
       } else {
-        callback(new Error(`Origin ${origin} is not allowed by CORS`));
+        callback(new Error('Origin not allowed by CORS'));
       }
     },
   }),
@@ -43,7 +53,6 @@ app.use((_req: Request, res: Response) => {
   res.status(404).json({ error: 'Not found' });
 });
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
   if (err instanceof Error && err.message.includes('not allowed by CORS')) {
     res.status(403).json({ error: err.message });
@@ -53,7 +62,7 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     res.status(400).json({ error: 'Request body must be valid JSON' });
     return;
   }
-  console.error(err);
+  console.error('Unhandled request error');
   res.status(500).json({ error: 'Internal server error' });
 });
 
@@ -63,6 +72,8 @@ const server = app.listen(port, () => {
 });
 
 const shutdown = () => {
+  const deadline = setTimeout(() => server.closeAllConnections(), 8000);
+  deadline.unref();
   server.close(() => {
     store.close();
     process.exit(0);
