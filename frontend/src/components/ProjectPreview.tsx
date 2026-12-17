@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Project } from '../types';
 
 interface Props {
@@ -15,6 +15,20 @@ export default function ProjectPreview({ project, projects }: Props) {
   const url = project.screenshotUrl;
   const loading = !!url && !status[url];
   const visible = loading ? previous : url && status[url] === 'ready' ? url : null;
+
+  const decode = useCallback((image: HTMLImageElement) => {
+    const src = image.getAttribute('src');
+    if (!src) return;
+    const mark = (result: 'ready' | 'failed') =>
+      setStatus(prev => prev[src] === result ? prev : { ...prev, [src]: result });
+    image.decode().then(() => mark('ready'), () => mark('failed'));
+  }, []);
+
+  useEffect(() => {
+    // A prerendered image may have finished loading before React attached onLoad.
+    const image = frame.current?.querySelector('img');
+    if (image?.complete) decode(image);
+  }, [decode]);
 
   useEffect(() => {
     if (near || !frame.current) return;
@@ -46,15 +60,12 @@ export default function ProjectPreview({ project, projects }: Props) {
         const src = item.screenshotUrl;
         if (!src || (!near && src !== url && src !== visible)) return null;
         const show = visible === src;
-        const mark = (result: 'ready' | 'failed') => setStatus((prev) => ({ ...prev, [src]: result }));
         return (
           <img key={src} src={src} alt={item.screenshotAlt ?? `${item.name} preview`}
             width={960} height={540} loading={near ? 'eager' : 'lazy'}
             aria-hidden={!show || loading}
-            onLoad={({ currentTarget }) => {
-              currentTarget.decode().then(() => mark('ready'), () => mark('failed'));
-            }}
-            onError={() => mark('failed')}
+            onLoad={event => decode(event.currentTarget)}
+            onError={() => setStatus(prev => ({ ...prev, [src]: 'failed' }))}
             className={`absolute inset-0 size-full object-contain motion-safe:transition-opacity motion-safe:duration-250 ${show ? 'opacity-100' : 'opacity-0'}`}
           />
         );

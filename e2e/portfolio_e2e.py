@@ -23,7 +23,7 @@ WIDTHS = [
 ]
 
 
-def monitor(page, report, offline=False):
+def monitor(page, report, offline=False, blocked_preloads=None):
     offline_urls = set()
 
     def expected(url):
@@ -41,8 +41,15 @@ def monitor(page, report, offline=False):
 
     page.on("console", console)
     page.on("pageerror", lambda error: report["consoleErrors"].append(str(error)))
-    page.on("requestfailed", lambda req: report["failedRequests"].append(
-        f"{req.method} {req.url}: {req.failure}") if not expected(req.url) else None)
+    def failed(req):
+        if expected(req.url):
+            return
+        if blocked_preloads is not None and req.failure == "csp" and req.method == "GET":
+            blocked_preloads.add(req.url)
+            return
+        report["failedRequests"].append(f"{req.method} {req.url}: {req.failure}")
+
+    page.on("requestfailed", failed)
     page.on("response", lambda res: report["failedRequests"].append(
         f"{res.status} {res.url}") if res.status >= 400 else None)
     page.set_default_timeout(10000)
@@ -131,17 +138,65 @@ def check_games(page, report):
     cdp.detach()
 
 
+def check_search_visibility(browser, report):
+    ctx = browser.new_context(java_script_enabled=False, viewport={"width": 375, "height": 812})
+    page = ctx.new_page()
+    # Chromium blocks JS module preloads by policy in this one script-disabled context.
+    blocked_preloads = set()
+    monitor(page, report, blocked_preloads=blocked_preloads)
+    assert page.goto(BASE_URL).status == 200
+    modules = set(page.locator('link[rel=modulepreload]').evaluate_all('links => links.map(l => l.href)'))
+    assert blocked_preloads <= modules, blocked_preloads - modules
+    for url in modules:
+        assert url.startswith(BASE_URL + '/assets/')
+        response = ctx.request.get(url)
+        assert response.ok and 'javascript' in response.headers['content-type']
+    home = "https://ritesh.dev/"
+    assert page.locator('link[rel=canonical]').get_attribute('href') == home
+    assert 'index' in page.locator('meta[name=robots]').get_attribute('content').split(', ')
+    assert page.title().startswith("Ritesh Choubey")
+    assert page.locator('h1').text_content().strip() == "Ritesh Choubey"
+    assert page.locator('#root h1').is_visible()
+    assert 'backend developer' in page.locator('#about').inner_text().lower()
+    assert page.locator('#work article').count() == 6
+    assert 'WebSocket' in page.locator('#work').inner_text()
+    assert page.locator('#contact a[href^="mailto:"]').first.is_visible()
+    assert page.locator('header a[download]').is_visible()
+    assert not page.locator('#contact form').is_visible()
+    graph = json.loads(page.locator('script[type="application/ld+json"]').text_content())['@graph']
+    nodes = {n['@type']: n for n in graph}
+    person = nodes['Person']
+    assert person['name'] == "Ritesh Choubey"
+    assert nodes['ProfilePage']['mainEntity']['@id'] == person['@id']
+    assert nodes['ProfilePage']['isPartOf']['@id'] == nodes['WebSite']['@id']
+    assert all(nodes[k]['url'] == home for k in ['WebSite', 'ProfilePage', 'Person'])
+    assert set(person['sameAs']) == {'https://github.com/Ritesh7009', 'https://www.linkedin.com/in/riteshkumarchoubey/'}
+    for link in person['sameAs']:
+        assert page.locator(f'a[href="{link}"]').first.is_visible()
+    assert 'Sitemap: ' + home + 'sitemap.xml' in ctx.request.get(BASE_URL + '/robots.txt').text()
+    assert '<loc>' + home + '</loc>' in ctx.request.get(BASE_URL + '/sitemap.xml').text()
+    icon = ctx.request.get(BASE_URL + page.locator('link[rel=icon]').get_attribute('href'))
+    assert icon.ok and icon.headers['content-type'].startswith('image/png')
+    ctx.close()
+    report['checks']['prerenderedProfileAndMetadata'] = 'PASS'
+
+
 def check_previews(browser, report):
     # Hold one real request while the visitor switches to another project.
     ctx = browser.new_context(viewport={"width": 1440, "height": 900})
     page = ctx.new_page()
     monitor(page, report)
+    # Exercise the returning visitor path during hydration.
+    page.add_init_script("""localStorage.setItem('arcade:player:v1','RETURNING');
+      localStorage.setItem('arcade:pb:v1','{"pong":11}');""")
     pending = []
     page.route("**/projects/netawatch.webp", lambda route: pending.append(route))
     page.goto(BASE_URL, wait_until="domcontentloaded")
     page.locator("#work").evaluate("e=>e.scrollIntoView({behavior:'instant'})")
     page.wait_for_function("""() => document.querySelectorAll('#work img').length === 4 &&
         document.querySelector('#work img[aria-hidden=false]')?.alt.startsWith('MandiSaathi')""")
+    assert page.locator('#hero-player').input_value() == 'RETURNING'
+    assert page.get_by_text('BEST · 11').is_visible()
     assert pending, "Screenshots should start loading before selection"
     page.wait_for_function("""() => getComputedStyle(document.querySelector('#work img[src$="mandisaathi.webp"]')).opacity==='1'""")
     page.wait_for_function("""() => document.querySelector('nav[aria-label=Primary]').getBoundingClientRect().bottom <= 0""")
@@ -259,6 +314,7 @@ def run_suite() -> dict:
                 assert not console_errors and not failed_reqs, (console_errors, failed_reqs)
                 ctx.close()
 
+            check_search_visibility(browser, report)
             check_previews(browser, report)
 
             # 2. Functional, accessibility, keyboard & game flows on desktop

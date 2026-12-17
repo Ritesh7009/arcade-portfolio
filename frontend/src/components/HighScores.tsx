@@ -51,6 +51,7 @@ export default function HighScores() {
   return (
     <section
       id="scores"
+      data-nosnippet=""
       aria-label="Optional Arcade Leaderboard"
       className="relative overflow-x-clip border-t-2 border-ink/20 bg-cream/60 px-4 py-12 sm:px-8 sm:py-14 lg:px-16"
     >

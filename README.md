@@ -1,6 +1,6 @@
 # Ritesh Choubey — Arcade portfolio
 
-[Open the portfolio](https://ritesh-arcade-portfolio.onrender.com/) · [GitHub](https://github.com/Ritesh7009) · [LinkedIn](https://www.linkedin.com/in/riteshkumarchoubey/)
+[Ritesh Choubey’s backend developer portfolio](https://ritesh.dev/) · [GitHub](https://github.com/Ritesh7009) · [LinkedIn](https://www.linkedin.com/in/riteshkumarchoubey/)
 
 A React 19, TypeScript and Tailwind CSS portfolio with project case studies and four playable games. The public Render site serves a static Vite build. The browser stores the ten best scores per game. Clearing site storage removes these scores. The contact form opens a draft that the visitor sends from their email app. The optional Express and SQLite service supports shared scores and stored messages in full-stack mode.
 
@@ -16,6 +16,12 @@ npm run preview
 ```
 
 Open [the preview](http://localhost:4173). For deployment settings and branch selection, see [DEPLOYMENT.md](DEPLOYMENT.md).
+
+## Search visibility
+
+The production build renders the homepage into HTML before upload. React adds game controls, saved player data and dialogs in the browser. Both builds use the same profile, projects and canonical address. The HTML includes the name, role, GitHub, LinkedIn, résumé and project links without waiting for API calls or JavaScript.
+
+Use the [search checklist](DEPLOYMENT.md#search-indexing) after an approved release. Lighthouse checks technical signals. Search Console shows actual search impressions, clicks and average positions.
 
 ## Content and source files
 
@@ -79,6 +85,7 @@ Leave `VITE_STATIC` unset or set it to `false` to use the API. Rebuild after cha
 
 | Variable | Default | Description |
 | --- | --- | --- |
+| `GOOGLE_SITE_VERIFICATION` | unset | Optional public Search Console HTML verification value. Only set it for the owner’s account. |
 | `VITE_STATIC` | unset | Set to `true` at build time for the static portfolio |
 | `VITE_API_URL` | `""` (relative `/api`) | Leave blank for the local proxy or static site. Use an HTTPS origin for a separately hosted API |
 

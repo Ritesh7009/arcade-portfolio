@@ -1,6 +1,6 @@
 # Deploying ritesh.dev
 
-The [portfolio on Render](https://ritesh-arcade-portfolio.onrender.com/) uses a Static Site. The frontend reads bundled content, saves scores in browser storage and opens contact drafts in the visitor's mail app. No database or API service is required for this deployment.
+The [portfolio](https://ritesh.dev/) uses a Static Site. The frontend reads bundled content, saves scores in browser storage and opens contact drafts in the visitor's mail app. No database or API service is required for this deployment.
 
 ## Render settings
 
@@ -25,6 +25,14 @@ Vite embeds public environment values during the build. Never put secrets in a `
 4. Check the Render URL first. Open a project, download the résumé, play a game and reload to check local scores. Verify the contact form opens a draft without sending it.
 5. For `ritesh.dev` and `www.ritesh.dev`, compare Name.com DNS records with the values in Render's **Custom Domains** settings. Check certificate status, HTTPS and the redirect to the preferred hostname. See [Render custom domains](https://render.com/docs/custom-domains).
 6. If a release fails, restore the last working deployment in Render and reconcile the branch before the next release.
+
+## Search indexing
+
+1. Use [Google Search Console](https://search.google.com/search-console/) to check whether you already have access to the property. For verification without DNS changes, add the URL-prefix property `https://ritesh.dev/` and choose [HTML tag verification](https://support.google.com/webmasters/answer/9008080). If already verified, keep the existing verification method.
+2. If using the HTML tag, set `GOOGLE_SITE_VERIFICATION` in the frontend build environment to only the public content value from your own Google account. Do not paste the entire tag or a private credential. Leave the value in place across releases. A build without the value omits the tag.
+3. After an approved deployment, inspect the page source at [ritesh.dev](https://ritesh.dev/). Check for one main heading with Ritesh Choubey, the project list inside the root element, a canonical URL of `https://ritesh.dev/` and the verification tag if configured. Ensure the www hostname redirects permanently to the same URL. The Render preview address should never replace it in public profile links.
+4. Verify the property. Submit [sitemap.xml](https://ritesh.dev/sitemap.xml) under Sitemaps. The sitemap lists the homepage. The résumé remains downloadable and crawlable from the page. In URL Inspection, run **Test live URL**, review the rendered HTML, then [request indexing](https://developers.google.com/search/docs/crawling-indexing/ask-google-to-recrawl) once. Check Google’s selected canonical after indexing.
+5. Link to `https://ritesh.dev/` in the website fields of your GitHub and LinkedIn profiles and in relevant project documentation you maintain. Keep the public name and role consistent. Review impressions, clicks and average position under **Performance → Search results** for Ritesh Choubey, Ritesh Kumar Choubey, Ritesh Dev, Ritesh7009 and Ritesh. Compare like periods and countries. Indexing and ranking depend on the search engine and query.
 
 ## Optional API deployment
 

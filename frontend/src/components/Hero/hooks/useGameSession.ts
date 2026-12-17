@@ -51,10 +51,8 @@ export function useGameSession({ beep, reduceMotion, onCycleTag }: UseGameSessio
   const [mode, setMode] = useState<Mode>('demo');
   const [paused, setPaused] = useState(false);
   const [hud, setHud] = useState<HudState>({ primary: 0, secondary: 0 });
-  const [playerName, setPlayerName] = useState(loadPlayerName);
-  const [personalBests, setPersonalBests] = useState<Partial<Record<ArcadeGame, number>>>(
-    loadPersonalBests,
-  );
+  const [playerName, setPlayerName] = useState('');
+  const [personalBests, setPersonalBests] = useState<Partial<Record<ArcadeGame, number>>>({});
   const [gameOver, setGameOver] = useState<GameOverState>({ won: false, score: 0, newBest: false });
   const [submitState, setSubmitState] = useState<SubmitState>('idle');
   const [submitError, setSubmitError] = useState('');
@@ -79,6 +77,14 @@ export function useGameSession({ beep, reduceMotion, onCycleTag }: UseGameSessio
     snakeQueue: [],
     lastInputAt: 0,
   });
+
+  // Hydrate the shared page before adding this browser's player and best scores.
+  useEffect(() => {
+    const bests = loadPersonalBests();
+    pbRef.current = bests;
+    setPersonalBests(bests);
+    setPlayerName(loadPlayerName());
+  }, []);
 
   const updatePlayerName = useCallback((nextName: string) => {
     setPlayerName(nextName);

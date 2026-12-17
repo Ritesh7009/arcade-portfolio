@@ -101,6 +101,13 @@ export default function SelectedWork() {
                       </div>
                     </button>
 
+                    <noscript>
+                      <div className="font-mono text-sm leading-relaxed">
+                        <p>{project.shortDescription}</p>
+                        <p className="mt-2">{project.contribution}</p>
+                        {project.repoUrl && <a className="underline" href={project.repoUrl}>{project.name} repository</a>}
+                      </div>
+                    </noscript>
                     <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
                       <button
                         type="button"

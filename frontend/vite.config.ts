@@ -1,16 +1,54 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { apiBase } from './src/apiBase';
-import { defineConfig, loadEnv } from 'vite';
+import { build, defineConfig, loadEnv, type Plugin } from 'vite';
+import { createElement } from 'react';
+import { renderToString } from 'react-dom/server';
+
+// Build the same initial screen for visitors and crawlers, without a runtime server.
+function prerender(mode: string, verification?: string): Plugin {
+  if (verification && !/^[A-Za-z0-9_-]+$/.test(verification)) {
+    throw new Error('Set GOOGLE_SITE_VERIFICATION to the public HTML tag content value only.');
+  }
+  return {
+    name: 'portfolio-html',
+    apply: 'build',
+    async transformIndexHtml(html) {
+      const root = '<div id="root"></div>';
+      if (!html.includes(root)) throw new Error('Cannot find the portfolio root in index.html');
+      await build({
+        configFile: false,
+        mode,
+        build: {
+          ssr: 'src/App.tsx',
+          outDir: 'node_modules/.vite/portfolio-ssr',
+          copyPublicDir: false,
+          rollupOptions: { output: { inlineDynamicImports: true, entryFileNames: 'app.mjs' } },
+        },
+      });
+      const entry = new URL('./node_modules/.vite/portfolio-ssr/app.mjs', import.meta.url);
+      const { default: App } = await import(entry.href);
+      const markup = renderToString(createElement(App));
+      return {
+        html: html.replace(root, () => `<div id="root">${markup}</div>`),
+        tags: verification ? [{
+          tag: 'meta',
+          attrs: { name: 'google-site-verification', content: verification },
+          injectTo: 'head',
+        }] : [],
+      };
+    },
+  };
+}
 
 // In development the frontend runs on :5173 and the API on :4000.
 // The proxy forwards /api calls so the browser only ever talks to one
 // origin — no CORS friction while developing.
 export default defineConfig(({ mode, command }) => {
-  const env = loadEnv(mode, '.', ['VITE_', 'VERCEL']);
+  const env = loadEnv(mode, '.', ['VITE_', 'VERCEL', 'GOOGLE_SITE_VERIFICATION']);
   apiBase(env.VITE_API_URL, env.VERCEL === '1', command === 'build');
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), prerender(mode, env.GOOGLE_SITE_VERIFICATION?.trim())],
     build: {
       rollupOptions: {
         output: {
