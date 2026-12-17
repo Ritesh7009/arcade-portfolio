@@ -1,0 +1,200 @@
+@import "tailwindcss";
+
+/*
+ * Light cream brutalist arcade theme.
+ * Cream paper background, near-black ink, electric blue bands,
+ * arcade yellow highlights, signal red accents. Hard 2px borders and
+ * offset hard shadows everywhere — no soft blur, no gradients.
+ */
+@theme {
+  --color-cream: #f5f0e4;
+  --color-panel: #fef9ef;
+  --color-ink: #191511;
+  --color-royal: #2b4bff;
+  --color-sun: #ffc531;
+  --color-flame: #d63224;
+  --color-faded: #6f675a;
+
+  --font-display: "Archivo Black", "Arial Black", "Helvetica Neue", sans-serif;
+  --font-cond: "Barlow Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5.5rem;
+}
+
+body {
+  background-color: var(--color-cream);
+  color: var(--color-ink);
+  font-family: var(--font-cond);
+  overflow-x: clip;
+}
+
+::selection {
+  background: var(--color-sun);
+  color: var(--color-ink);
+}
+
+/* Visible keyboard focus everywhere — electric blue ring. */
+:focus-visible {
+  outline: 3px solid var(--color-royal);
+  outline-offset: 2px;
+}
+
+/* Offset hard shadows, the core brutalist device. */
+.hard-shadow {
+  box-shadow: 10px 10px 0 var(--color-ink);
+}
+.hard-shadow-md {
+  box-shadow: 7px 7px 0 var(--color-ink);
+}
+.hard-shadow-sm {
+  box-shadow: 4px 4px 0 var(--color-ink);
+}
+.hard-shadow-red {
+  box-shadow: 7px 7px 0 var(--color-flame);
+}
+.hard-shadow-yellow {
+  box-shadow: 7px 7px 0 var(--color-sun);
+}
+
+/* Buttons that physically press into their shadow. */
+.btn-press {
+  transition:
+    transform 80ms ease,
+    box-shadow 80ms ease;
+}
+.btn-press:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 9px 9px 0 var(--color-ink);
+}
+.btn-press:active {
+  transform: translate(4px, 4px);
+  box-shadow: 3px 3px 0 var(--color-ink);
+}
+.btn-press-sm:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 var(--color-ink);
+}
+.btn-press-sm:active {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 var(--color-ink);
+}
+
+/* Paper grain over the whole page, very subtle. */
+.grain::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0.35;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.06'/%3E%3C/svg%3E");
+}
+
+/* Giant section titles get a soft offset echo, like a misregistered print. */
+.title-echo {
+  text-shadow: 7px 7px 0 rgba(43, 75, 255, 0.16);
+}
+
+/* Score numerals in the hero header. */
+.score-echo {
+  text-shadow: 3px 3px 0 rgba(214, 50, 36, 0.35);
+}
+
+/* Blue character-select panel grid. */
+.blue-grid {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.09) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+/* Terminal block scanlines in the project detail panel. */
+.term-lines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(25, 21, 17, 0.05) 0px,
+    rgba(25, 21, 17, 0.05) 1px,
+    transparent 1px,
+    transparent 5px
+  );
+}
+
+/* Blinking insert-coin prompt. */
+@keyframes arcade-blink {
+  0%,
+  55% {
+    opacity: 1;
+  }
+  56%,
+  100% {
+    opacity: 0.15;
+  }
+}
+.arcade-blink {
+  animation: arcade-blink 1.2s steps(1) infinite;
+}
+
+/* Slow compositor-only drift for margin geometry. */
+@keyframes deco-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(0, -14px, 0) rotate(6deg);
+  }
+}
+.deco-float {
+  animation: deco-drift 16s ease-in-out infinite;
+}
+
+@keyframes deco-orbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+.deco-spin {
+  animation: deco-orbit 48s linear infinite;
+}
+
+/* Horizontal ticker for LevelBand strips. */
+@keyframes level-ticker {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+.level-marquee {
+  display: flex;
+  width: max-content;
+  animation: level-ticker 22s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .arcade-blink,
+  .deco-float,
+  .deco-spin,
+  .level-marquee {
+    animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

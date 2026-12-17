@@ -1,0 +1,320 @@
+import { useState } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
+import { submitContact } from '../api/client';
+import { CONTACT } from '../config';
+
+type FormState = 'idle' | 'sending' | 'sent' | 'error';
+
+/**
+ * Final boss: yellow section, giant INSERT COIN type, working contact
+ * form posting to /api/contact, link cards back into the levels, and
+ * the footer. Contact details render only if filled in src/config.ts —
+ * the project ships with none in code.
+ */
+export default function FinalBoss() {
+  const reduce = useReducedMotion();
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [message, setMessage] = useState('');
+  const [website, setWebsite] = useState('');
+  const [state, setState] = useState<FormState>('idle');
+  const [error, setError] = useState('');
+  const [copiedLabel, setCopiedLabel] = useState<string | null>(null);
+
+  const contactTiles: Array<{
+    label: string;
+    display: string;
+    href: string;
+    badgeClass: string;
+    copyValue?: string;
+  }> = [];
+  if (CONTACT.email)
+    contactTiles.push({
+      label: 'EMAIL',
+      display: CONTACT.email,
+      href: `mailto:${CONTACT.email}`,
+      badgeClass: 'bg-royal text-white',
+      copyValue: CONTACT.email,
+    });
+  if (CONTACT.phone)
+    contactTiles.push({
+      label: 'PHONE',
+      display: CONTACT.phone,
+      href: `tel:${CONTACT.phone.replace(/\s+/g, '')}`,
+      badgeClass: 'bg-ink text-white',
+      copyValue: CONTACT.phone,
+    });
+
+  const copyText = (label: string, text: string) => {
+    void navigator.clipboard?.writeText(text).then(() => {
+      setCopiedLabel(label);
+      window.setTimeout(() => {
+        setCopiedLabel((prev) => (prev === label ? null : prev));
+      }, 1500);
+    });
+  };
+  if (CONTACT.linkedin)
+    contactTiles.push({
+      label: 'LINKEDIN',
+      display: CONTACT.linkedin.replace(/^https?:\/\/(www\.)?linkedin\.com\//, '').replace(/\/$/, ''),
+      href: CONTACT.linkedin,
+      badgeClass: 'bg-royal text-white',
+    });
+  if (CONTACT.github)
+    contactTiles.push({
+      label: 'GITHUB',
+      display: CONTACT.github.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''),
+      href: CONTACT.github,
+      badgeClass: 'bg-flame text-white',
+    });
+
+  const onSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setState('sending');
+    setError('');
+    try {
+      await submitContact(name.trim(), email.trim(), message.trim(), website);
+      setState('sent');
+      setName('');
+      setEmail('');
+      setMessage('');
+      setWebsite('');
+    } catch (err) {
+      setState('error');
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Could not reach the API. Message not sent — try again in a moment.',
+      );
+    }
+  };
+
+  const inputClass =
+    'w-full border-2 border-ink bg-white px-3.5 py-3 font-mono text-sm placeholder:text-faded';
+  const labelClass = 'block font-mono text-[11px] font-bold tracking-[0.18em]';
+
+  return (
+    <section
+      id="boss"
+      className="relative overflow-hidden border-t-2 border-ink bg-sun px-4 pb-10 pt-16 sm:px-8 sm:pt-20 lg:px-16"
+    >
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-10 right-2 select-none font-display text-[15rem] leading-none text-ink/10"
+      >
+        11
+      </span>
+      <div className="relative mx-auto max-w-[1280px]">
+        <p className="font-mono text-[11px] font-bold tracking-[0.22em]">
+          FINAL BOSS · READY PLAYER TWO?
+        </p>
+        <motion.h2
+          initial={reduce ? false : { opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: '-60px' }}
+          transition={{ duration: 0.55, ease: 'easeOut' }}
+          className="mt-4 font-display text-[clamp(4.2rem,11.5vw,10.5rem)] uppercase leading-[0.88] tracking-tight"
+        >
+          Insert
+          <br />
+          Coin.
+          <br />
+          Game.
+          <br />
+          Clear.
+        </motion.h2>
+
+        {contactTiles.length > 0 && (
+          <ul className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {contactTiles.map((tile) => (
+              <li
+                key={tile.label}
+                className="hard-shadow-sm flex min-w-0 items-center justify-between gap-2 border-2 border-ink bg-panel px-4 py-3"
+              >
+                <a
+                  href={tile.href}
+                  target={tile.href.startsWith('http') ? '_blank' : undefined}
+                  rel={tile.href.startsWith('http') ? 'noreferrer' : undefined}
+                  className="min-w-0 flex-1 hover:underline"
+                >
+                  <span
+                    className={`inline-block px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-[0.16em] ${tile.badgeClass}`}
+                  >
+                    {tile.label}
+                  </span>
+                  <span className="mt-1.5 block truncate font-mono text-xs font-bold">
+                    {tile.display}
+                  </span>
+                </a>
+                {tile.copyValue ? (
+                  <button
+                    type="button"
+                    onClick={() => copyText(tile.label, tile.copyValue!)}
+                    aria-label={`Copy ${tile.label.toLowerCase()}`}
+                    className="shrink-0 cursor-pointer border-2 border-ink bg-cream px-2 py-1 font-mono text-[10px] font-bold tracking-wider hover:bg-sun"
+                  >
+                    {copiedLabel === tile.label ? 'COPIED ✓' : 'COPY'}
+                  </button>
+                ) : (
+                  <a
+                    href={tile.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-hidden="true"
+                    tabIndex={-1}
+                    className="shrink-0 font-cond text-2xl font-bold"
+                  >
+                    ↗
+                  </a>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <div className="mt-12 grid items-start gap-8 lg:grid-cols-[1.15fr_1fr]">
+          {/* Contact form */}
+          <form
+            onSubmit={onSubmit}
+            className="hard-shadow border-2 border-ink bg-panel p-6 sm:p-7"
+          >
+            <p className="font-mono text-[11px] font-bold tracking-[0.2em]">
+              SEND A MESSAGE
+            </p>
+            <div className="sr-only" aria-hidden="true">
+              <label htmlFor="contact-website">Website</label>
+              <input
+                id="contact-website"
+                name="website"
+                tabIndex={-1}
+                autoComplete="off"
+                value={website}
+                onChange={(e) => setWebsite(e.target.value)}
+              />
+            </div>
+            <div className="mt-5 grid gap-5 sm:grid-cols-2">
+              <div>
+                <label htmlFor="contact-name" className={labelClass}>
+                  YOUR NAME
+                </label>
+                <input
+                  id="contact-name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  required
+                  maxLength={80}
+                  placeholder="Player Two"
+                  className={`${inputClass} mt-2`}
+                />
+              </div>
+              <div>
+                <label htmlFor="contact-email" className={labelClass}>
+                  YOUR EMAIL
+                </label>
+                <input
+                  id="contact-email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  maxLength={254}
+                  placeholder="you@example.com"
+                  className={`${inputClass} mt-2`}
+                />
+              </div>
+            </div>
+            <div className="mt-5">
+              <label htmlFor="contact-message" className={labelClass}>
+                MESSAGE
+              </label>
+              <textarea
+                id="contact-message"
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                required
+                maxLength={2000}
+                rows={5}
+                placeholder="Tell me about the role, project or idea…"
+                className={`${inputClass} mt-2 resize-y`}
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={state === 'sending'}
+              className="hard-shadow-md btn-press mt-6 w-full border-2 border-ink bg-royal px-6 py-4 font-mono text-sm font-bold tracking-[0.14em] text-white disabled:opacity-60 sm:w-auto"
+            >
+              {state === 'sending' ? 'SENDING…' : 'PRESS START — SEND MESSAGE'}
+            </button>
+            {state === 'sent' && (
+              <p
+                role="status"
+                className="mt-5 border-2 border-ink bg-sun px-4 py-3 font-mono text-sm font-bold"
+              >
+                MESSAGE RECEIVED — GAME CLEAR. I’LL GET BACK TO YOU.
+              </p>
+            )}
+            {state === 'error' && (
+              <p
+                role="alert"
+                className="mt-5 border-2 border-ink bg-flame px-4 py-3 font-mono text-sm font-bold text-white"
+              >
+                {error}
+              </p>
+            )}
+          </form>
+
+          {/* Link cards back into the levels */}
+          <div className="flex flex-col gap-6">
+            <a
+              href="#work"
+              className="hard-shadow-md btn-press flex items-center justify-between gap-6 border-2 border-ink bg-panel px-6 py-6"
+            >
+              <span>
+                <span className="block font-mono text-base font-bold">Selected work</span>
+                <span className="mt-1 block font-mono text-xs text-faded">
+                  Level 01 · projects
+                </span>
+              </span>
+              <span aria-hidden="true" className="font-cond text-4xl font-bold">
+                ↗
+              </span>
+            </a>
+            <a
+              href="#about"
+              className="hard-shadow-md btn-press flex items-center justify-between gap-6 border-2 border-ink bg-panel px-6 py-6"
+            >
+              <span>
+                <span className="block font-mono text-base font-bold">Player profile</span>
+                <span className="mt-1 block font-mono text-xs text-faded">
+                  Level 02 · about
+                </span>
+              </span>
+              <span aria-hidden="true" className="font-cond text-4xl font-bold">
+                ↗
+              </span>
+            </a>
+            <a
+              href="#top"
+              className="hard-shadow-md btn-press flex items-center justify-between gap-6 border-2 border-ink bg-panel px-6 py-6"
+            >
+              <span>
+                <span className="block font-mono text-base font-bold">Back to Pong</span>
+                <span className="mt-1 block font-mono text-xs text-faded">
+                  Hero court · play again
+                </span>
+              </span>
+              <span aria-hidden="true" className="font-cond text-4xl font-bold">
+                ↑
+              </span>
+            </a>
+          </div>
+        </div>
+
+        <footer className="mt-16 flex flex-wrap items-center justify-between gap-3 border-t-2 border-ink pt-6 font-mono text-[11px] font-bold tracking-[0.18em]">
+          <span>RITESH KUMAR CHOUBEY · BHOPAL, MP</span>
+          <span>JAVA · SPRING BOOT · REACT</span>
+        </footer>
+      </div>
+    </section>
+  );
+}
