@@ -49,6 +49,13 @@ jobs:
       - run: npm test
       - run: npm run build
 
+      - name: Check the standalone portfolio HTML
+        env:
+          VITE_STATIC: 'true'
+        run: |
+          npm run build -- --outDir "$RUNNER_TEMP/portfolio-static"
+          node scripts/check-static.mjs "$RUNNER_TEMP/portfolio-static"
+
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 15

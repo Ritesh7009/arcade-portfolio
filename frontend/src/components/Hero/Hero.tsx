@@ -117,7 +117,7 @@ export default function Hero() {
       <div className="relative mx-auto max-w-[1280px]">
         <HeroIntroduction />
 
-        <div className="hard-shadow border-2 border-ink bg-panel px-3 pb-6 pt-4 sm:px-5 sm:pb-6">
+        <div data-interactive="" data-nosnippet="" className="hard-shadow border-2 border-ink bg-panel px-3 pb-6 pt-4 sm:px-5 sm:pb-6">
           <GameSelector
             activeGame={activeGame}
             playerName={playerName}

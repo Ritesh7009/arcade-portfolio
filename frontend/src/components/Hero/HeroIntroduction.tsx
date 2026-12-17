@@ -21,7 +21,7 @@ export default function HeroIntroduction() {
           </h1>
 
           <p className="mt-2 max-w-[66ch] font-cond text-[20px] font-semibold leading-[1.24] text-ink sm:text-[22px]">
-            I build backend systems, real-time applications and AI-powered products. Currently exploring Python and FastAPI.
+            I build APIs and real-time applications with Java and Spring Boot. I’m currently exploring Python and FastAPI.
           </p>
         </div>
 

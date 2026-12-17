@@ -1,4 +1,5 @@
 import { motion, useReducedMotion } from 'framer-motion';
+import { CONTACT } from '../config';
 import { DecoCircle, DecoSquare } from './Deco';
 import SectionHeader from './SectionHeader';
 
@@ -54,10 +55,11 @@ export default function PlayerProfile() {
 
             <div className="max-w-[64ch] space-y-4 font-mono text-[13px] leading-relaxed text-ink/90 sm:text-sm">
               <p>
-                I study at Samrat Ashok Technological Institute, Vidisha (2024–2028) and build
-                full-stack applications anchored by reliable APIs, relational data models, and
-                real-time communication. Most of my shipped work uses Java, Spring Boot,
-                PostgreSQL, Redis, TypeScript, React, and Docker.
+                I’m Ritesh Choubey, a backend developer based in India. I study at Samrat Ashok
+                Technological Institute, Vidisha (2024–2028). I build APIs with Java and Spring Boot,
+                use PostgreSQL and Redis for storage and caching, and build interfaces with React
+                and TypeScript. You can find my public code on{' '}
+                <a className="font-bold underline underline-offset-4" href={CONTACT.github}>GitHub as Ritesh7009</a>.
               </p>
               <p>
                 My projects focus on practical coordination problems—from Gnani AI voice pipelines

@@ -1,5 +1,5 @@
 import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
+import { createRoot, hydrateRoot } from 'react-dom/client';
 import App from './App';
 import '@fontsource/archivo-black/latin-400.css';
 import '@fontsource/barlow-condensed/latin-600.css';
@@ -15,8 +15,14 @@ if (!rootEl) {
   throw new Error('Root element #root not found in index.html');
 }
 
-createRoot(rootEl).render(
+const app = (
   <StrictMode>
     <App />
-  </StrictMode>,
+  </StrictMode>
 );
+
+if (rootEl.hasChildNodes()) {
+  hydrateRoot(rootEl, app);
+} else {
+  createRoot(rootEl).render(app);
+}
