@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { GAME_META } from '../../games/arcade';
 import type { ArcadeGame } from '../../types';
@@ -95,19 +95,29 @@ export default function Hero() {
     onTogglePause: togglePause,
   });
 
+  // The Play button can be visible before the entire court fits on screen.
+  useEffect(() => {
+    const court = courtRef.current;
+    if (!court || mode !== 'match') return;
+    const bounds = court.getBoundingClientRect();
+    if (bounds.top < 0 || bounds.bottom > window.innerHeight) {
+      court.scrollIntoView({ block: 'center', behavior: 'instant' });
+    }
+  }, [mode]);
+
   const meta = GAME_META[activeGame];
 
   return (
     <section
       aria-label="Introduction and playable arcade showcase"
-      className="relative overflow-x-clip px-4 pb-14 pt-20 sm:px-8 sm:pt-24 lg:px-16"
+      className="relative overflow-x-clip px-4 pb-10 pt-20 sm:px-8 sm:pt-[4.5rem] lg:px-16"
     >
       <DecoSquare className="right-[3%] top-0 hidden w-56 lg:block" />
 
       <div className="relative mx-auto max-w-[1280px]">
         <HeroIntroduction />
 
-        <div className="hard-shadow border-2 border-ink bg-panel px-3 pb-6 pt-4 sm:px-8 sm:pb-7 sm:pt-5">
+        <div className="hard-shadow border-2 border-ink bg-panel px-3 pb-6 pt-4 sm:px-5 sm:pb-6">
           <GameSelector
             activeGame={activeGame}
             playerName={playerName}
@@ -136,6 +146,17 @@ export default function Hero() {
             onCourtTouchMove={onCourtTouchMove}
             onCourtTouchEnd={onCourtTouchEnd}
             onPushSnakeDir={pushSnakeDir}
+            controls={
+              <GameControls
+                controlsText={meta.controls}
+                mode={mode}
+                paused={paused}
+                soundOn={soundOn}
+                onTogglePause={togglePause}
+                onToggleMode={() => startGame(activeGame, mode === 'match' ? 'demo' : 'match')}
+                onToggleSound={toggleSound}
+              />
+            }
             overlay={
               <GameOverlay
                 activeGame={activeGame}
@@ -155,16 +176,6 @@ export default function Hero() {
                 onSubmitScore={handleSubmitScore}
               />
             }
-          />
-
-          <GameControls
-            controlsText={meta.controls}
-            mode={mode}
-            paused={paused}
-            soundOn={soundOn}
-            onTogglePause={togglePause}
-            onToggleMode={() => startGame(activeGame, mode === 'match' ? 'demo' : 'match')}
-            onToggleSound={toggleSound}
           />
         </div>
 

@@ -131,6 +131,38 @@ def check_games(page, report):
     cdp.detach()
 
 
+def check_previews(browser, report):
+    # Hold one real request while the visitor switches to another project.
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+    page = ctx.new_page()
+    monitor(page, report)
+    pending = []
+    page.route("**/projects/netawatch.webp", lambda route: pending.append(route))
+    page.goto(BASE_URL, wait_until="domcontentloaded")
+    page.locator("#work").evaluate("e=>e.scrollIntoView({behavior:'instant'})")
+    page.wait_for_function("""() => document.querySelectorAll('#work img').length === 4 &&
+        document.querySelector('#work img[aria-hidden=false]')?.alt.startsWith('MandiSaathi')""")
+    assert pending, "Screenshots should start loading before selection"
+    page.wait_for_function("""() => getComputedStyle(document.querySelector('#work img[src$="mandisaathi.webp"]')).opacity==='1'""")
+    page.wait_for_function("""() => document.querySelector('nav[aria-label=Primary]').getBoundingClientRect().bottom <= 0""")
+    page.evaluate("scrollBy({top:-80,behavior:'instant'})")
+    page.wait_for_function("""() => document.querySelector('nav[aria-label=Primary]').getBoundingClientRect().top >= 0""")
+    buttons = page.locator("#work button[aria-pressed]")
+    buttons.filter(has_text="NetaWatch").click()
+    page.get_by_text("Loading NetaWatch", exact=False).wait_for()
+    assert page.locator('#work img[src$="mandisaathi.webp"]').evaluate("e=>getComputedStyle(e).opacity==='1'")
+    buttons.filter(has_text="KisanSarthi").click()
+    page.locator('#work img[src$="kisansarthi.webp"][aria-hidden=false]').wait_for()
+    pending.pop().continue_()
+    page.locator('#work img[src$="netawatch.webp"]').evaluate("e=>e.decode()")
+    page.wait_for_function("""() => getComputedStyle(document.querySelector('#work img[src$="kisansarthi.webp"]')).opacity==='1'""")
+    assert page.locator('#work img[aria-hidden=false]').get_attribute('alt').startswith('KisanSarthi')
+    buttons.filter(has_text="NetaWatch").click()
+    page.locator('#work img[src$="netawatch.webp"][aria-hidden=false]').wait_for()
+    ctx.close()
+    report["checks"]["delayedPreviewAndNavigation"] = "PASS"
+
+
 def mobile_checks(page):
     page.get_by_role("button", name="? HOW TO PLAY").tap()
     dialog = page.get_by_role("dialog")
@@ -140,7 +172,10 @@ def mobile_checks(page):
         page.get_by_role("button", name=label).tap()
         page.get_by_role("button", name="PLAY MATCH").tap()
         court = page.get_by_role("application")
-        court.evaluate("el=>el.scrollIntoView({block:'center',behavior:'instant'})")
+        page.wait_for_function("""() => {
+          const r = document.querySelector('[role=application]').getBoundingClientRect();
+          return r.top >= 0 && r.bottom <= innerHeight;
+        }""")
         if i == 1:
             page.get_by_role("button", name="Move up").tap()
         else:
@@ -188,10 +223,22 @@ def run_suite() -> dict:
                 )
                 assert not metrics["overflow"], f"Horizontal overflow at {width}px: {metrics}"
                 assert metrics["h1VisibleAboveFold"], f"H1 not visible above fold at {width}px"
+                assert page.get_by_role("application").evaluate("""court => {
+                  const frame = court.getBoundingClientRect();
+                  const mark = [...court.querySelectorAll('span')].find(e => e.textContent === 'CHOUBEY');
+                  return mark.getBoundingClientRect().left >= frame.left;
+                }"""), f"Court watermark clipped at {width}px"
                 assert not metrics["hasPhone"], f"Private phone leaked at {width}px"
 
                 assert page.evaluate('''() => [...document.querySelectorAll("h1,h2,h3")].every(e=>
                   e.getBoundingClientRect().right<=innerWidth+1 && e.scrollWidth<=e.clientWidth+1)'''), width
+                assert page.evaluate("""() => {
+                  const ranks = [...document.querySelectorAll('#achievements .title-echo.font-cond')];
+                  const column = document.querySelector('#achievements .hard-shadow span');
+                  return ranks.length > 0 && ranks.every(e =>
+                    Math.abs(e.getBoundingClientRect().left - column.getBoundingClientRect().left
+                      - new DOMMatrixReadOnly(getComputedStyle(e.parentElement).transform).m41) < 1);
+                }"""), width
                 page.screenshot(path=str(OUT_DIR / f"viewport{width}.png"), full_page=True)
                 if width in (320, 1280):
                     audit(page)
@@ -211,6 +258,8 @@ def run_suite() -> dict:
                 )
                 assert not console_errors and not failed_reqs, (console_errors, failed_reqs)
                 ctx.close()
+
+            check_previews(browser, report)
 
             # 2. Functional, accessibility, keyboard & game flows on desktop
             ctx = browser.new_context(viewport={"width": 1280, "height": 800})
@@ -271,6 +320,16 @@ def run_suite() -> dict:
                 assert page.locator(link.get_attribute("href")).count() == 1
             for href in ["https://github.com/Ritesh7009", "https://www.linkedin.com/in/riteshkumarchoubey/"]:
                 assert page.locator(f'#contact a[href="{href}"]').first.is_visible()
+            court = page.get_by_role("application")
+            play = page.get_by_role("button", name="PLAY MATCH")
+            assert play.bounding_box()["y"] < min(800, court.bounding_box()["y"])
+            court.hover()
+            assert page.get_by_text("Demo active").is_visible()
+            court.click()
+            page.get_by_role("button", name="RESET DEMO").click()
+            assert "SPRING BOOT" in page.locator("#stack h3").inner_text().upper()
+            report["checks"]["intentionalMatchStart"] = "PASS"
+
             # Game controls: Sound off default, switch games, pause/resume, How To Play modal + focus restore
             sound_btn = page.get_by_role("button", name="SOUND · OFF")
             assert sound_btn.get_attribute("aria-pressed") == "false"
@@ -387,7 +446,7 @@ def run_suite() -> dict:
             scores.get_by_text("100.00%", exact=False).first.wait_for()
             scores.get_by_role("button", name="PONG", exact=True).click()
             scores.get_by_text("RESTART").wait_for()
-            page.get_by_role("link", name="Back to Pong").click()
+            page.get_by_role("link", name="Back to Arcade").click()
             page.wait_for_function("window.scrollY < 5")
             ctx.close()
 
@@ -414,6 +473,11 @@ def run_suite() -> dict:
             m_page.get_by_role("button", name="FULL CASE STUDY →").tap()
             assert m_page.get_by_role("dialog").evaluate("e=>e.scrollWidth<=e.clientWidth && e.offsetHeight<=innerHeight")
             m_page.keyboard.press("Escape")
+            m_page.get_by_role("button", name="Postman", exact=True).tap()
+            m_page.wait_for_function("""() => {
+              const title = document.querySelector('#stack h3');
+              return title.textContent === 'Postman' && title.getBoundingClientRect().top >= 0;
+            }""")
             mobile_checks(m_page)
             report["checks"]["mobileControlsOfflineRetry"] = "PASS"
             m_ctx.close()

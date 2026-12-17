@@ -61,15 +61,15 @@ export default function Achievements() {
           {achievements.map((entry, i) => (
             <motion.div
               key={entry.id}
-              initial={reduce ? false : { y: 8 }}
-              whileInView={{ y: 0 }}
+              initial={reduce ? false : { x: 10 }}
+              whileInView={{ x: 0 }}
               viewport={{ once: true, amount: 0.1 }}
-              transition={{ duration: 0.22, delay: i * 0.03, ease: 'easeOut' }}
+              transition={{ duration: 0.22, delay: i * 0.04, ease: 'easeOut' }}
               className={`relative grid grid-cols-[3.5rem_1fr] items-center gap-3 px-4 py-5 sm:grid-cols-[5rem_1fr_16rem] sm:px-6 ${
                 i > 0 ? 'border-t-2 border-ink' : ''
               }`}
             >
-              <span className="title-echo font-cond text-5xl font-bold tabular-nums leading-none sm:-ml-8 sm:text-6xl">
+              <span className="title-echo font-cond text-5xl font-bold tabular-nums leading-none sm:text-6xl">
                 {entry.rank}
               </span>
               <div className="min-w-0 sm:contents">

@@ -39,7 +39,8 @@ export default function ScoreSubmission({
   if (submitState === 'done') {
     return (
       <p className="mt-5 border-2 border-ink bg-sun px-4 py-3 font-mono text-sm font-bold">
-        LOGGED AS {(submittedName || playerName.trim() || 'PLAYER').toUpperCase()} — SEE LEVEL 04
+        LOGGED AS {(submittedName || playerName.trim() || 'PLAYER').toUpperCase()} —{' '}
+        {import.meta.env.VITE_STATIC === 'true' ? 'IN THIS BROWSER ONLY' : 'SEE ARCADE LEADERBOARD'}
       </p>
     );
   }
@@ -51,6 +52,7 @@ export default function ScoreSubmission({
         className="block text-left font-mono text-[11px] font-bold tracking-[0.18em]"
       >
         NAME FOR THE {gameLabel} LEADERBOARD
+        {import.meta.env.VITE_STATIC === 'true' && ' · THIS BROWSER ONLY'}
       </label>
       <div className="mt-2 flex gap-3">
         <input

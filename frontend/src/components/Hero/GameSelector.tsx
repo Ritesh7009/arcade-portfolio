@@ -26,11 +26,11 @@ export default function GameSelector({
 }: GameSelectorProps) {
   return (
     <div
-      className="mb-4 flex flex-wrap items-center gap-2 border-b-2 border-ink pb-4"
+      className="mb-3 grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 border-b-2 border-ink pb-3"
       role="group"
       aria-label="Select arcade game"
     >
-      <span className="mr-1 font-mono text-[10px] font-bold tracking-[0.2em] text-faded">
+      <span className="mr-1 hidden min-[1100px]:block font-mono text-[10px] font-bold tracking-[0.2em] text-faded">
         CARTRIDGE
       </span>
 
@@ -52,10 +52,10 @@ export default function GameSelector({
         );
       })}
 
-      <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+      <div className="col-span-2 grid grid-cols-2 items-center gap-2 sm:ml-auto sm:flex">
         <label
           htmlFor="hero-player"
-          className="font-mono text-[10px] font-bold tracking-[0.16em] text-faded"
+          className="hidden sm:block font-mono text-[10px] font-bold tracking-[0.16em] text-faded"
         >
           PLAYER
         </label>
@@ -66,13 +66,13 @@ export default function GameSelector({
           maxLength={24}
           placeholder="YOUR NAME"
           aria-label="Your player name for the optional leaderboard"
-          className="min-h-[38px] w-32 border-2 border-ink bg-white px-2.5 py-1 font-mono text-[11px] font-bold uppercase placeholder:text-faded sm:w-36"
+          className="min-h-[38px] w-full min-w-0 border-2 border-ink bg-white px-2.5 py-1 font-mono text-[11px] font-bold uppercase placeholder:text-faded sm:w-36"
         />
         <button
           ref={helpBtnRef}
           type="button"
           onClick={onOpenHelp}
-          className="hard-shadow-sm btn-press btn-press-sm min-h-[38px] cursor-pointer border-2 border-ink bg-royal px-3 py-1.5 font-mono text-[11px] font-bold tracking-[0.14em] text-white"
+          className="hard-shadow-sm btn-press btn-press-sm min-h-[38px] cursor-pointer border-2 border-ink bg-royal px-1 sm:px-3 py-1.5 font-mono text-[11px] font-bold tracking-[0.14em] text-white"
         >
           ? HOW TO PLAY
         </button>

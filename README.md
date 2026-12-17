@@ -2,7 +2,7 @@
 
 [Open the portfolio](https://ritesh-arcade-portfolio.onrender.com/) · [GitHub](https://github.com/Ritesh7009) · [LinkedIn](https://www.linkedin.com/in/riteshkumarchoubey/)
 
-A React 19, TypeScript and Tailwind CSS portfolio with project case studies and four playable games. The public Render site serves a static Vite build. Scores stay in the current browser and the contact form opens an email draft. The optional Express and SQLite service supports shared scores and stored messages in full-stack mode.
+A React 19, TypeScript and Tailwind CSS portfolio with project case studies and four playable games. The public Render site serves a static Vite build. The browser stores the ten best scores per game. Clearing site storage removes these scores. The contact form opens a draft that the visitor sends from their email app. The optional Express and SQLite service supports shared scores and stored messages in full-stack mode.
 
 ## Preview the static site
 
@@ -38,6 +38,8 @@ npm run check:fallback
 ```
 
 ## Full-stack local development
+
+Leave `VITE_STATIC` unset or set it to `false` to use the API. Rebuild after changing this setting.
 
 **Prerequisites:** Node.js `24.x` with built-in `node:sqlite` and bundled npm. Run `nvm use` at the repository root.
 

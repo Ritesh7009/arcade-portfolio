@@ -29,7 +29,7 @@ export const GAME_META: Record<
     goalLabel: `FIRST TO ${WIN_SCORE_PONG}`,
     maxScore: WIN_SCORE_PONG,
     objective: 'Defeat Ritesh (right paddle) in a first-to-11 rally.',
-    scoring: 'Beat Ritesh to 11 to unlock the Level 04 leaderboard.',
+    scoring: 'Beat Ritesh to 11 to enter the arcade leaderboard.',
   },
   snake: {
     num: '02',

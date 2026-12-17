@@ -110,7 +110,8 @@ export default function HighScores() {
             </p>
           ) : failure ? (
             <p className="px-6 py-7 font-mono text-xs font-bold text-faded">
-              {failure === 'offline' ? 'Leaderboard API unavailable in offline mode.' : 'Leaderboard temporarily unavailable.'}
+              {import.meta.env.VITE_STATIC === 'true' ? 'Unable to read scores from browser storage.' :
+                failure === 'offline' ? 'Leaderboard API unavailable in offline mode.' : 'Leaderboard temporarily unavailable.'}
               {scores.length > 0 && ' Showing last known scores.'}
               <button type="button" onClick={() => setRetry(n => n + 1)}
                 className="ml-2 min-h-10 border-2 border-ink bg-sun px-3 text-ink">Retry</button>

@@ -1,12 +1,12 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import ProjectPreview from './ProjectPreview';
+import ProjectModal from './ProjectModal';
+import { useEffect, useRef, useState } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 import { loadProjects } from '../api/client';
 import { fallbackProjects } from '../data/fallback';
 import type { Project } from '../types';
 import { DecoCircle } from './Deco';
 import SectionHeader from './SectionHeader';
-
-const ProjectModal = lazy(() => import('./ProjectModal'));
 
 /**
  * Level 1 — Selected Work. Featured backend/full-stack products first,
@@ -65,7 +65,7 @@ export default function SelectedWork() {
           }
         />
 
-        <div className="mt-10 grid items-start gap-8 lg:grid-cols-[1.45fr_1fr] lg:gap-10">
+        <div className="mt-10 grid items-start gap-8 lg:grid-cols-[1.08fr_1fr] lg:gap-10">
           {/* Featured & additional project rows */}
           <div className="space-y-8">
             <div className="hard-shadow border-2 border-ink bg-panel">
@@ -78,7 +78,7 @@ export default function SelectedWork() {
                     whileInView={{ y: 0 }}
                     viewport={{ once: true, amount: 0.1 }}
                     transition={{ duration: 0.22, delay: i * 0.03, ease: 'easeOut' }}
-                    className={`flex flex-col gap-4 border-ink px-4 py-5 sm:flex-row sm:items-center sm:gap-5 sm:px-6 ${
+                    className={`flex flex-col gap-4 border-ink px-4 py-5 sm:flex-row sm:items-center sm:gap-4 sm:px-5 lg:flex-col lg:items-stretch xl:flex-row xl:items-center ${
                       i > 0 ? 'border-t-2' : ''
                     } ${isSelected ? 'bg-sun' : 'bg-panel hover:bg-cream'}`}
                   >
@@ -132,7 +132,7 @@ export default function SelectedWork() {
                 <p className="mb-3 font-mono text-[11px] font-bold tracking-[0.2em] text-faded">
                   ADDITIONAL PROJECTS
                 </p>
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-4">
                   {additionalProjects.map((project) => {
                     const isSelected = selected?.id === project.id;
                     return (
@@ -173,85 +173,45 @@ export default function SelectedWork() {
           {/* Sticky detail panel */}
           <div
             ref={panelRef}
-            className="hard-shadow relative overflow-hidden border-2 border-ink bg-panel p-5 sm:p-7 lg:sticky lg:top-24"
+            className="hard-shadow relative overflow-hidden border-2 border-ink bg-panel p-4 sm:p-5 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto"
             aria-live="polite"
           >
             {selected && (
-              <AnimatePresence mode="wait">
+              <>
+                <ProjectPreview project={selected} projects={projects} />
                 <motion.div
                   key={selected.id}
-                  initial={reduce ? false : { opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={reduce ? undefined : { opacity: 0, y: -6 }}
+                  initial={reduce ? false : { x: 8 }}
+                  animate={{ x: 0 }}
                   transition={{ duration: 0.18, ease: 'easeOut' }}
                   className="relative z-10"
                 >
-                  {selected.screenshotUrl ? (
-                    <figure className="overflow-hidden border-2 border-ink bg-cream">
-                      <img
-                        src={selected.screenshotUrl}
-                        alt={selected.screenshotAlt ?? `${selected.name} preview`}
-                        loading="lazy"
-                        width={1280}
-                        height={800}
-                        className="aspect-[16/10] w-full object-cover object-top"
-                      />
-                    </figure>
-                  ) : (
-                    <div className="term-lines border-2 border-ink bg-[#efe9d8] px-4 py-4">
-                      {selected.panelLines.map((line, i) => (
-                        <p
-                          key={`${i}-${line}`}
-                          className="font-mono text-xs font-bold leading-relaxed tracking-wide text-royal"
-                        >
-                          {line}
-                        </p>
-                      ))}
-                      <p className="mt-4 font-mono text-[11px] font-bold tracking-[0.14em]">
-                        {selected.panelFooter}
-                      </p>
-                      <div aria-hidden="true" className="mt-2.5 h-[3px] w-2/3 bg-ink" />
-                    </div>
-                  )}
-
-                  <h3 className="mt-5 font-cond text-4xl font-bold uppercase leading-none tracking-tight">
+                  <h3 className="mt-3.5 font-cond text-3xl font-bold uppercase leading-none tracking-tight sm:text-4xl">
                     {selected.name}
                   </h3>
-                  <p className="mt-3 font-mono text-[13px] leading-relaxed text-ink">
+                  <p className="mt-2 font-mono text-xs leading-relaxed text-ink sm:text-[13px]">
                     {selected.shortDescription}
                   </p>
 
-                  <div className="mt-4 space-y-2 border-l-2 border-royal pl-3 font-mono text-xs leading-relaxed">
-                    <p>
-                      <span className="font-bold text-ink">PROBLEM: </span>
-                      {selected.problem}
-                    </p>
+                  <div className="mt-3 space-y-1.5 border-l-2 border-royal pl-3 font-mono text-xs leading-relaxed">
                     <p>
                       <span className="font-bold text-ink">MY ROLE: </span>
                       {selected.contribution}
                     </p>
                   </div>
 
-                  {selected.highlights.length > 0 && (
-                    <ul className="mt-4 space-y-1.5 font-mono text-xs leading-relaxed text-ink/90">
-                      {selected.highlights.slice(0, 3).map((item) => (
-                        <li key={item}>▸ {item}</li>
-                      ))}
-                    </ul>
-                  )}
-
-                  <ul className="mt-5 flex flex-wrap gap-2" aria-label="Technologies">
-                    {selected.tech.map((tech) => (
+                  <ul className="mt-3.5 flex flex-wrap gap-1.5" aria-label="Technologies">
+                    {selected.tech.slice(0, 4).map((tech) => (
                       <li
                         key={tech}
-                        className="border-2 border-ink bg-cream px-2.5 py-1 font-mono text-[11px] font-bold"
+                        className="border-2 border-ink bg-cream px-2 py-0.5 font-mono text-[11px] font-bold"
                       >
                         {tech}
                       </li>
                     ))}
                   </ul>
 
-                  <div className="mt-5 flex flex-wrap gap-2.5">
+                  <div className="mt-4 flex flex-wrap gap-2.5">
                     <button
                       type="button"
                       onClick={(e) => openModal(selected, e.currentTarget)}
@@ -281,25 +241,23 @@ export default function SelectedWork() {
                     )}
                   </div>
                 </motion.div>
-              </AnimatePresence>
+              </>
             )}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -bottom-20 -right-20 size-52 rounded-full bg-royal"
+              className="pointer-events-none absolute -bottom-20 -right-20 size-40 rounded-full bg-royal"
             />
           </div>
         </div>
       </div>
 
-      <Suspense fallback={null}>
-        {modalProject && (
-          <ProjectModal
-            project={modalProject}
-            onClose={() => setModalProject(null)}
-            returnFocusTo={returnFocusRef.current}
-          />
-        )}
-      </Suspense>
+      {modalProject && (
+        <ProjectModal
+          project={modalProject}
+          onClose={() => setModalProject(null)}
+          returnFocusTo={returnFocusRef.current}
+        />
+      )}
     </section>
   );
 }

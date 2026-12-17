@@ -121,6 +121,7 @@ export function useGameInput({
     const session = sessionRef.current;
     if (!session || pausedRef.current || session.mode === 'over' || session.game === 'snake') return;
     if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
+    if (session.mode === 'demo' && (e.type !== 'pointerdown' || e.button !== 0)) return;
     onRegisterInput();
     const { x, y } = toCourtCoords(e.clientX, e.clientY);
     inputRef.current.pointerX = x;
@@ -129,7 +130,7 @@ export function useGameInput({
 
   const onPongTouchStrip = (e: React.TouchEvent) => {
     const session = sessionRef.current;
-    if (!session || pausedRef.current || session.mode === 'over' || session.game !== 'pong') return;
+    if (!session || pausedRef.current || session.mode !== 'match' || session.game !== 'pong') return;
     const touch = e.touches[0];
     if (!touch) return;
     onRegisterInput();
@@ -139,7 +140,7 @@ export function useGameInput({
   const onCourtTouchStart = (e: React.TouchEvent) => {
     const session = sessionRef.current;
     const touch = e.touches[0];
-    if (!session || !touch || pausedRef.current || session.mode === 'over') return;
+    if (!session || !touch || pausedRef.current || session.mode !== 'match') return;
     if (session.game === 'snake') {
       swipeStartRef.current = { x: touch.clientX, y: touch.clientY };
     } else if (session.game === 'breakout' || session.game === 'dodge') {
@@ -151,7 +152,7 @@ export function useGameInput({
   const onCourtTouchMove = (e: React.TouchEvent) => {
     const session = sessionRef.current;
     const touch = e.touches[0];
-    if (!session || !touch || pausedRef.current || session.mode === 'over') return;
+    if (!session || !touch || pausedRef.current || session.mode !== 'match') return;
     if (session.game === 'breakout' || session.game === 'dodge') {
       onRegisterInput();
       inputRef.current.pointerX = toCourtCoords(touch.clientX, touch.clientY).x;

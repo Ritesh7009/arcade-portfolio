@@ -48,9 +48,8 @@ export default function PlayerProfile() {
               </span>{' '}
               student focused on{' '}
               <span className="bg-sun px-2 text-ink [box-decoration-break:clone]">
-                backend engineering
+                backend engineering.
               </span>
-              .
             </p>
 
             <div className="max-w-[64ch] space-y-4 font-mono text-[13px] leading-relaxed text-ink/90 sm:text-sm">
@@ -102,10 +101,10 @@ export default function PlayerProfile() {
           </motion.div>
 
           <motion.div
-            initial={reduce ? false : { y: 12 }}
-            whileInView={{ y: 0 }}
+            initial={reduce ? false : { rotate: 1.5, x: 14 }}
+            whileInView={{ rotate: 0, x: 0 }}
             viewport={{ once: true, amount: 0.1 }}
-            transition={{ duration: 0.3, delay: 0.05, ease: 'easeOut' }}
+            transition={{ type: 'spring', stiffness: 250, damping: 25 }}
             className="hard-shadow border-2 border-ink bg-panel"
           >
             <div className="flex items-center justify-between bg-royal px-5 py-2.5 font-mono text-[11px] font-bold tracking-[0.18em] text-white">

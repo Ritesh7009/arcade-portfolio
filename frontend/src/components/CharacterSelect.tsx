@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { useEffect, useRef, useState } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 import { loadStack } from '../api/client';
 import { fallbackStack } from '../data/fallback';
 import type { Skill, SkillCategory } from '../types';
@@ -21,9 +21,10 @@ const CATEGORIES: Array<'All' | SkillCategory> = [
  */
 export default function CharacterSelect() {
   const reduce = useReducedMotion();
+  const details = useRef<HTMLDivElement>(null);
   const [skills, setSkills] = useState<Skill[]>(fallbackStack);
   const [category, setCategory] = useState<'All' | SkillCategory>('All');
-  const [selectedId, setSelectedId] = useState<string | null>(fallbackStack[0]?.id ?? null);
+  const [selectedId, setSelectedId] = useState<string | null>('spring-boot');
 
   useEffect(() => {
     let alive = true;
@@ -97,7 +98,7 @@ export default function CharacterSelect() {
           })}
         </div>
 
-        <div className="mt-6 grid items-stretch gap-8 lg:grid-cols-[1fr_1.15fr] lg:gap-10">
+        <div className="mt-6 grid items-start gap-8 lg:grid-cols-[1fr_1.15fr] lg:gap-10">
           {/* Skill selector grid */}
           <div
             className="hard-shadow order-last grid grid-cols-2 gap-[2px] self-start border-2 border-ink bg-ink lg:order-first"
@@ -110,12 +111,17 @@ export default function CharacterSelect() {
                   key={skill.id}
                   type="button"
                   aria-pressed={isSelected}
-                  onClick={() => setSelectedId(skill.id)}
-                  className={`flex flex-wrap min-h-[48px] cursor-pointer items-center justify-between gap-2 px-3.5 py-3 text-left font-mono text-xs font-semibold transition-colors sm:px-4 sm:py-3.5 sm:text-[13px] ${
+                  onClick={() => {
+                    setSelectedId(skill.id);
+                    if (window.innerWidth < 1024 && details.current) {
+                      details.current.scrollIntoView({ block: 'nearest', behavior: reduce ? 'instant' : 'smooth' });
+                    }
+                  }}
+                  className={`flex flex-wrap last:odd:col-span-2 min-h-[48px] cursor-pointer items-center justify-between gap-2 px-3.5 py-3 text-left font-mono text-xs font-semibold transition-colors sm:px-4 sm:py-3.5 sm:text-[13px] ${
                     isSelected ? 'bg-sun font-bold' : 'bg-panel hover:bg-cream'
                   }`}
                 >
-                  <span className="[overflow-wrap:anywhere]">{isSelected ? `> ${skill.name}` : skill.name}</span>
+                  <span className="[overflow-wrap:anywhere]">{isSelected && <span aria-hidden="true">&gt; </span>}{skill.name}</span>
                   {skill.status === 'learning' && (
                     <span className="shrink-0 border border-ink bg-royal px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-white">
                       LEARNING
@@ -127,7 +133,7 @@ export default function CharacterSelect() {
           </div>
 
           {/* Character details panel */}
-          <div className="blue-grid [container-type:inline-size] hard-shadow relative order-first flex min-h-[320px] flex-col overflow-hidden border-2 border-ink bg-royal p-6 sm:p-8 lg:order-last lg:min-h-[420px]">
+          <div ref={details} aria-live="polite" className="blue-grid [container-type:inline-size] hard-shadow relative order-first flex flex-col overflow-hidden border-2 border-ink bg-royal p-6 sm:p-8 lg:order-last lg:sticky lg:top-24">
             <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] font-bold tabular-nums tracking-[0.2em] text-white">
               <span>PLAYER SELECT / {String(selectedIndex + 1).padStart(2, '0')}</span>
               {activeSkill && (
@@ -138,54 +144,51 @@ export default function CharacterSelect() {
             </div>
 
             {activeSkill && (
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={activeSkill.id}
-                  initial={reduce ? false : { opacity: 0, x: 18 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={reduce ? undefined : { opacity: 0, x: -12 }}
-                  transition={{ duration: 0.18, ease: 'easeOut' }}
-                  className="flex flex-1 flex-col"
-                >
-                  <h3 className="mt-8 font-display text-[min(14cqw,5.75rem)] [overflow-wrap:anywhere] uppercase leading-[0.95] tracking-tight text-white [text-shadow:6px_6px_0_#191511]">
-                    {activeSkill.name}
-                  </h3>
+              <motion.div
+                key={activeSkill.id}
+                initial={reduce ? false : { x: 12 }}
+                animate={{ x: 0 }}
+                transition={{ duration: 0.18, ease: 'easeOut' }}
+                className="flex flex-col gap-8"
+              >
+                <h3 className="mt-8 font-display text-[min(11.5cqw,5rem)] [overflow-wrap:anywhere] uppercase leading-[0.95] tracking-tight text-white [text-shadow:6px_6px_0_#191511]">
+                  {activeSkill.name}
+                </h3>
 
-                  <div className="hard-shadow-md mt-auto max-w-[540px] border-2 border-ink bg-panel p-5">
-                    <div className="mb-2 flex flex-wrap items-center gap-2">
-                      <span
-                        className={`border border-ink px-2 py-0.5 font-mono text-[10px] font-bold tracking-[0.14em] ${
-                          activeSkill.status === 'learning' ? 'bg-royal text-white' : 'bg-sun text-ink'
-                        }`}
-                      >
-                        {activeSkill.status === 'learning' ? 'CURRENTLY EXPLORING' : 'PROJECT EXPERIENCE'}
-                      </span>
-                    </div>
-
-                    <p className="font-mono text-xs leading-relaxed text-ink sm:text-[13px]">
-                      {activeSkill.description}
-                    </p>
-
-                    {activeSkill.projects.length > 0 && (
-                      <div className="mt-3 border-t border-ink/20 pt-3">
-                        <p className="font-mono text-[10px] font-bold tracking-[0.16em] text-faded">
-                          APPLIED IN
-                        </p>
-                        <ul className="mt-1.5 flex flex-wrap gap-1.5">
-                          {activeSkill.projects.map((proj) => (
-                            <li
-                              key={proj}
-                              className="border border-ink bg-cream px-2 py-0.5 font-mono text-[11px] font-bold"
-                            >
-                              {proj}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
+                <div className="hard-shadow-md border-2 border-ink bg-panel p-5">
+                  <div className="mb-2 flex flex-wrap items-center gap-2">
+                    <span
+                      className={`border border-ink px-2 py-0.5 font-mono text-[10px] font-bold tracking-[0.14em] ${
+                        activeSkill.status === 'learning' ? 'bg-royal text-white' : 'bg-sun text-ink'
+                      }`}
+                    >
+                      {activeSkill.status === 'learning' ? 'CURRENTLY EXPLORING' : 'PROJECT EXPERIENCE'}
+                    </span>
                   </div>
-                </motion.div>
-              </AnimatePresence>
+
+                  <p className="font-mono text-sm leading-relaxed text-ink sm:text-base">
+                    {activeSkill.description}
+                  </p>
+
+                  {activeSkill.status !== 'learning' && activeSkill.projects.length > 0 && (
+                    <div className="mt-3 border-t border-ink/20 pt-3">
+                      <p className="font-mono text-[10px] font-bold tracking-[0.16em] text-faded">
+                        APPLIED IN
+                      </p>
+                      <ul className="mt-1.5 flex flex-wrap gap-1.5">
+                        {activeSkill.projects.map((proj) => (
+                          <li
+                            key={proj}
+                            className="border border-ink bg-cream px-2 py-0.5 font-mono text-[11px] font-bold"
+                          >
+                            {proj}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              </motion.div>
             )}
           </div>
         </div>
