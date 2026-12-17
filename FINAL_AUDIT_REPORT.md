@@ -1,4 +1,8 @@
-# Final Audit Report — Arcade Portfolio (`ritesh.dev`)
+# Arcade portfolio audit history
+
+**Current correction pass** — See [PRODUCTION_READINESS_REPORT.md](PRODUCTION_READINESS_REPORT.md) for the latest measurements, limits, owner review and merge recommendation. Production requires explicit allowed origins, absolute DB_PATH and SQLite. The JSON override is restricted to development and tests. Use [DEPLOYMENT.md](DEPLOYMENT.md) for current commands.
+
+## Historical audit of 7842c26
 
 **Date:** 2026-12-17  
 **Branch:** `feat/portfolio-production-upgrade` (never pushed directly to `main`)  
@@ -82,7 +86,7 @@ All unit, API, fallback-sync, responsive (`320px`–`2560px`), Playwright E2E, D
 
 ---
 
-## 5. Verification Results (Latest Post-Edit Run)
+## 5. Verification Results (historical run at 7842c26)
 
 | Check | Status | Measured Details |
 | --- | --- | --- |
@@ -101,7 +105,7 @@ All unit, API, fallback-sync, responsive (`320px`–`2560px`), Playwright E2E, D
 
 ---
 
-## 6. Deployment Readiness & Environment Variables
+## 6. Historical Deployment Readiness & Environment Variables
 
 ### Frontend (Vercel — Root Directory `frontend`)
 - Build: `npm run build` | Output: `dist` | Config: `frontend/vercel.json`

@@ -1,6 +1,6 @@
 # Ritesh Choubey — Backend Developer Portfolio (`ritesh.dev`)
 
-Interactive developer portfolio built with a light-cream neo-brutalist arcade visual language (`#f5f0e4` cream, hard ink borders, offset shadows) paired with a real Node.js / Express / SQLite API, full project case studies, WCAG 2.2 AA accessibility patterns, and four playable canvas games.
+Interactive developer portfolio built with a light-cream neo-brutalist arcade visual language (`#f5f0e4` cream, hard ink borders, offset shadows) paired with a real Node.js / Express / SQLite API, full project case studies, accessibility checks targeting WCAG 2.2 AA, and four playable canvas games.
 
 - **Target Domain:** `https://ritesh.dev`
 - **API Target:** `https://api.ritesh.dev`
@@ -11,9 +11,9 @@ Interactive developer portfolio built with a light-cream neo-brutalist arcade vi
 ## Overview & Key Features
 
 - **Recruiter-First Hero + Modular Arcade Engine (`frontend/src/components/Hero/`):** Prominent above-the-fold identity (`Backend Developer`), concise intro, direct `View Projects`, `Download Resume`, and `Contact Me` actions, paired with 4 playable canvas mini-games (`Pong`, `Snake`, `Breakout`, `Dodge`).
-- **Performance & Motion Discipline:** Offscreen `IntersectionObserver` pauses the `requestAnimationFrame` loop when scrolled away; `visibilitychange` auto-pauses active matches; Web Audio SFX stays `OFF` by default and cleans up on unmount; `prefers-reduced-motion` is respected across UI and game canvas physics; modal dialogs use lazy code-splitting and keyboard focus trapping.
-- **Selected Work & Case Studies (`SelectedWork.tsx`, `ProjectModal.tsx`):** Showcases `MandiSaathi`, `NetaWatch`, `KisanSarthi`, `RepoSentry AI`, and `NICSYS Tea` (with `ShopAura` under Additional Projects), using optimized WebP screenshots, problem/contribution framing, verified outcomes, and keyboard-accessible case study modals.
-- **About, Categorized Skills, Achievements & Leaderboard:** Honest first-person bio (`3skill` internship + SATI Vidisha B.Tech CSE IoT ’28), category-filterable skills without fabricated percentages (`Python` and `FastAPI` clearly marked as learning), verified achievements separated from the optional client-submitted arcade leaderboard.
+- **Performance & Motion Discipline:** Pause, game over, tab hiding and offscreen `IntersectionObserver` suspend the `requestAnimationFrame` loop when scrolled away; `visibilitychange` auto-pauses active matches; Web Audio SFX stays `OFF` by default and releases its context when inactive; `prefers-reduced-motion` is respected across UI and game canvas physics; modal dialogs use lazy code-splitting and keyboard focus trapping.
+- **Selected Work & Case Studies (`SelectedWork.tsx`, `ProjectModal.tsx`):** Showcases `MandiSaathi`, `NetaWatch`, `KisanSarthi`, `RepoSentry AI`, and `NICSYS Tea` (with `ShopAura` under Additional Projects), using optimized WebP screenshots, problem/contribution framing, project outcomes, and keyboard-accessible case study modals.
+- **About, Categorized Skills, Achievements & Leaderboard:** Honest first-person bio (`3skill` internship + SATI Vidisha B.Tech CSE IoT ’28), category-filterable skills without fabricated percentages (`Python` and `FastAPI` clearly marked as learning), achievements separated from the optional client-submitted arcade leaderboard.
 - **Hardened Node.js + SQLite Backend (`backend/`):** Built-in `node:sqlite` (`WAL` mode, startup directory writability check, fail-fast production check), per-game score bounds, in-memory rate limiting, duplicate-submission prevention (`409`), honeypot filtering, non-PII request logging, security headers, and bundled fallback consistency check (`check:fallback`).
 
 ---
@@ -85,7 +85,7 @@ Express 5 TypeScript API (Render / Docker)
 
 ## Local Development Setup
 
-**Prerequisites:** Node.js `>= 22.5` (tested on Node 24 for built-in `node:sqlite`), npm `>= 10`.
+**Prerequisites:** Node.js `24.x` with built-in `node:sqlite` and bundled npm. Run `nvm use` at the repository root.
 
 1. **Install dependencies:**
    ```bash
@@ -114,10 +114,10 @@ Express 5 TypeScript API (Render / Docker)
 | --- | --- | --- |
 | `NODE_ENV` | `development` | Set to `production` when hosted; enforces SQLite persistence |
 | `PORT` | `4000` | Port Express listens on (set automatically by hosting providers) |
-| `DB_PATH` | `./data/arcade.db` | Path to SQLite database (`/data/arcade.db` in Docker/Render) |
-| `ALLOW_JSON_FALLBACK` | `false` | Must remain unset/`false` in production |
-| `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated allowed browser origins |
-| `CONTACT_WEBHOOK_URL` | `""` | Optional webhook notified server-side on valid contact submissions |
+| `DB_PATH` | `./data/arcade.db` | Production requires an explicit absolute SQLite file path (`/data/arcade.db` in Docker/Render) |
+| `ALLOW_JSON_FALLBACK` | `false` | Only development/test can opt into JSON when SQLite is unavailable |
+| `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Development defaults only. Production requires explicit exact HTTPS origins. See DEPLOYMENT.md for loopback exceptions |
+| `CONTACT_WEBHOOK_URL` | `""` | Optional private HTTPS JSON receiver after storage. Never send real submissions to a test webhook |
 
 ### Frontend (`frontend/.env`)
 
@@ -145,11 +145,11 @@ docker compose up --build
 
 | Method & Endpoint | Description | Notes |
 | --- | --- | --- |
-| `GET /api/health` | Health check (`status`, `store`, `time`) | Returns `200 OK` |
+| `GET /api/health` | Health check (`status`, `store`, `time`) | 200 on storage access or 503 on failure |
 | `GET /api/projects` | Portfolio case-study dataset | Featured + additional projects |
 | `GET /api/stack` | Categorized technical skills | Languages, Backend, Frontend, Databases, Tools |
-| `GET /api/achievements` | Verified achievement & project milestones | Category-labelled entries |
-| `GET /api/scores?game=` | Top 10 leaderboard scores | Optional filter: `pong \| snake \| breakout \| dodge` |
+| `GET /api/achievements` | Reported achievement & project milestones | Category-labelled entries |
+| `GET /api/scores?game=` | Top 10 leaderboard scores | Omit for percentage ranking or filter by `pong \| snake \| breakout \| dodge` |
 | `POST /api/scores` | Submit score (`{ name, score, game }`) | Per-game score bounds, rate limit & 30s dedupe (`409`) |
 | `POST /api/contact` | Submit inquiry (`{ name, email, message }`) | Honeypot checked, rate limit & 5m dedupe (`409`) |
 
@@ -160,17 +160,34 @@ docker compose up --build
 ```bash
 # Backend typecheck, API/DB tests, fallback sync check, production build
 cd backend
-npm run typecheck && npm run check:fallback && npm test && npm run build
+npm run lint && npm run typecheck && npm run check:fallback && npm test && npm run build
 
 # Frontend Vitest unit/component suite, typecheck, production build
 cd ../frontend
-npm test && npm run typecheck && npm run build
+npm test && npm run lint && npm run typecheck && npm run build
 
 # Read stored contact messages locally
 cd ../backend && npm run contacts
 ```
 
-For full-stack browser verification across all 11 responsive widths (`320px`–`2560px`), keyboard modal focus trapping, offline API fallback, and resume PDF download, run `e2e/portfolio_e2e.py` against a running build (`python3 e2e/portfolio_e2e.py`).
+From the repository root after both builds, use free local ports 4000, 4173 and 5173. Run the two integration suites sequentially.
+
+```bash
+python3 -m pip install -r e2e/requirements.txt
+python3 -m playwright install --with-deps chromium
+python3 e2e/verify.py
+bash e2e/docker-smoke.sh
+```
+
+The Python runner manages the production API, isolated databases, Vite preview and Playwright tests. It disables external notifications and tests recovery, preflight, accessibility, keyboard and touch flows, all 11 widths and intentional offline recovery. Set E2E_SCREENSHOT_DIR to keep screenshots in a specific directory. The Docker test creates and removes a separate project and volume. CI runs both suites and collects browser diagnostics on failure. Lighthouse runs as an advisory report without a score gate.
+
+## Submission and ranking behavior
+
+* Real writes require HTTP 201 and a positive record ID. The existing honeypot returns a decoy ID of zero without storing or notifying. Invalid input returns 400, confirmed repeats 409, rate limits 429 and unavailable storage 503. Timeout leaves storage uncertain. Retry the same submission to let the server detect recent duplicates.
+* Each API process remembers up to 2,000 successful digests per route. Restart, expiration or eviction clears protection. Use a single instance. Contacts retain internal paragraphs and Unicode. Optional webhook delivery is best effort.
+* Pong opens by default. New Pong entries require an 11-point win, Snake and Breakout accept multiples of 10 through 500, and Dodge accepts positive integers through 5,000. Overall orders by raw score divided by the game maximum times 100, then newest ID, before taking ten rows. The UI labels client submissions as unverified. Existing rows retain raw points.
+
+See [production readiness](PRODUCTION_READINESS_REPORT.md) for measured results and owner review items.
 
 ---
 
