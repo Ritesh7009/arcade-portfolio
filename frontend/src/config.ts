@@ -1,3 +1,5 @@
+import { apiBase } from './apiBase';
+
 /**
  * Site configuration.
  *
@@ -15,4 +17,4 @@ export const CONTACT = {
  * and Docker nginx). Set VITE_API_URL at build time for cross-origin deploys
  * such as Vercel + Render/Railway (e.g. https://api.ritesh.dev).
  */
-export const API_BASE: string = import.meta.env.VITE_API_URL ?? '';
+export const API_BASE: string = apiBase(import.meta.env.VITE_API_URL, false, import.meta.env.PROD);

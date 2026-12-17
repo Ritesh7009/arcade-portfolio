@@ -65,7 +65,7 @@ export default function ProjectModal({ project, onClose, returnFocusTo }: Projec
         aria-modal="true"
         aria-labelledby="project-modal-title"
         onClick={(e) => e.stopPropagation()}
-        className="hard-shadow max-h-[90vh] w-full max-w-[780px] overflow-y-auto border-2 border-ink bg-panel p-5 sm:p-8"
+        className="hard-shadow [overflow-wrap:anywhere] max-h-[90dvh] w-full max-w-[780px] overflow-y-auto border-2 border-ink bg-panel p-5 sm:p-8"
       >
         <div className="flex items-start justify-between gap-4 border-b-2 border-ink pb-4">
           <div>

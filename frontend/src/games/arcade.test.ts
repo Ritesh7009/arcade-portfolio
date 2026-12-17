@@ -89,3 +89,28 @@ describe('ArcadeSession regression tests', () => {
     expect(session.mode).toBe('demo');
   });
 });
+
+it('finishes Breakout after the last life and resets the next match', () => {
+  const { session, overs } = makeHarness();
+  const input = makeInput();
+  session.resetGame('breakout', 'match', input);
+  session.lives = 1;
+  session.score = 30;
+  session.serveAt = 0;
+  session.ball.y = session.h + 100;
+  session.step(0.016, performance.now(), input);
+  expect(overs).toEqual([{ won: true, score: 30 }]);
+  session.resetGame('breakout', 'match', input);
+  expect(session.score).toBe(0);
+  expect(session.lives).toBe(3);
+});
+
+it('ends Dodge on a hazard and submits the raw integer run score', () => {
+  const { session, overs } = makeHarness();
+  const input = makeInput();
+  session.resetGame('dodge', 'match', input);
+  session.score = 95;
+  session.blocks = [{ x: session.shipX - 10, y: session.h - 44, size: 20, vy: 1, color: 'red', kind: 'hazard' }];
+  session.step(0.01, performance.now(), input);
+  expect(overs).toEqual([{ won: true, score: 95 }]);
+});

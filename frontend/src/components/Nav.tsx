@@ -93,7 +93,7 @@ export default function Nav() {
           <a
             href="#top"
             className="flex items-center gap-2 pr-1 font-mono text-xs font-bold tracking-[0.16em] text-ink"
-            aria-label="Ritesh Choubey — Home"
+            aria-label="RITESH.DEV — Home"
           >
             <span aria-hidden="true" className="arcade-blink size-2.5 shrink-0 bg-flame" />
             <span>RITESH.DEV</span>

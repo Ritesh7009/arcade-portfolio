@@ -44,7 +44,7 @@ export default function GameOverlay({
   if (paused && mode === 'match') {
     return (
       <div className="absolute inset-0 z-20 flex items-center justify-center bg-cream/75 p-4">
-        <div className="hard-shadow-md border-2 border-ink bg-panel px-7 py-6 text-center">
+        <div className="hard-shadow-md border-2 border-ink bg-panel px-3 py-6 sm:px-7 text-center">
           <p className="font-display text-4xl uppercase leading-none">Paused</p>
           <p className="mt-2 font-mono text-xs text-faded">Press P or Resume to continue</p>
           <button
@@ -65,7 +65,7 @@ export default function GameOverlay({
 
   return (
     <div className="absolute inset-0 z-20 flex items-center justify-center bg-cream/70 p-4">
-      <div className="hard-shadow-md w-full max-w-[430px] border-2 border-ink bg-panel p-6 text-center">
+      <div className="hard-shadow-md max-h-full w-full max-w-[430px] overflow-y-auto border-2 border-ink bg-panel p-3 text-center [overflow-wrap:anywhere] sm:p-6">
         <p className="font-mono text-[11px] font-bold tracking-[0.22em]">
           {isPong
             ? gameOver.won

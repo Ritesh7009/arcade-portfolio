@@ -32,6 +32,8 @@ export default function Hero() {
   const [helpOpen, setHelpOpen] = useState(false);
   const [helpGame, setHelpGame] = useState<ArcadeGame>('pong');
 
+  const closeHelp = useCallback(() => setHelpOpen(false), []);
+
   const cycleTag = useCallback(() => {
     lastTagAtRef.current = performance.now();
     tagIndexRef.current = (tagIndexRef.current + 1) % TECH_WORDS.length;
@@ -40,7 +42,7 @@ export default function Hero() {
     }
   }, []);
 
-  const { soundOn, toggleSound, beep } = useGameAudio();
+  const { soundOn, toggleSound, beep, suspendAudio } = useGameAudio();
 
   const {
     activeGame,
@@ -69,7 +71,9 @@ export default function Hero() {
     tagRef,
     sessionRef,
     inputRef,
-    pausedRef,
+    paused: paused || helpOpen,
+    mode,
+    suspendAudio,
     lastTagAtRef,
     onCycleTag: cycleTag,
   });
@@ -170,7 +174,7 @@ export default function Hero() {
               open={helpOpen}
               helpGame={helpGame}
               onSelectHelpGame={setHelpGame}
-              onClose={() => setHelpOpen(false)}
+              onClose={closeHelp}
               onPlayGame={(game) => {
                 setHelpOpen(false);
                 startGame(game, 'match');

@@ -21,7 +21,7 @@ export default function FinalBoss() {
   const [state, setState] = useState<FormState>('idle');
   const [error, setError] = useState('');
   const [copiedLabel, setCopiedLabel] = useState<string | null>(null);
-  const lastSubmittedHashRef = useRef<string>('');
+  const sending = useRef(false);
 
   const contactTiles: Array<{
     label: string;
@@ -75,7 +75,7 @@ export default function FinalBoss() {
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (state === 'sending') return;
+    if (sending.current) return;
 
     const cleanName = name.trim();
     const cleanEmail = email.trim();
@@ -97,18 +97,11 @@ export default function FinalBoss() {
       return;
     }
 
-    const payloadHash = `${cleanName}|${cleanEmail.toLowerCase()}|${cleanMessage}`;
-    if (payloadHash === lastSubmittedHashRef.current) {
-      setState('error');
-      setError('This message was already submitted.');
-      return;
-    }
-
+    sending.current = true;
     setState('sending');
     setError('');
     try {
       await submitContact(cleanName, cleanEmail, cleanMessage, website);
-      lastSubmittedHashRef.current = payloadHash;
       setState('sent');
       setName('');
       setEmail('');
@@ -121,6 +114,8 @@ export default function FinalBoss() {
           ? err.message
           : 'Could not reach the API. Message not sent — try email directly.',
       );
+    } finally {
+      sending.current = false;
     }
   };
 
@@ -178,7 +173,7 @@ export default function FinalBoss() {
                   >
                     {tile.label}
                   </span>
-                  <span className="mt-1.5 block truncate font-mono text-xs font-bold">
+                  <span className="mt-1.5 block [overflow-wrap:anywhere] font-mono text-xs font-bold">
                     {tile.display}
                   </span>
                 </a>
@@ -213,6 +208,7 @@ export default function FinalBoss() {
           {/* Contact form */}
           <form
             onSubmit={onSubmit}
+            onChange={() => { if (state === 'sent') setState('idle'); }}
             className="hard-shadow border-2 border-ink bg-panel p-6 sm:p-7"
           >
             <p className="font-mono text-[11px] font-bold tracking-[0.2em]">
@@ -238,6 +234,7 @@ export default function FinalBoss() {
                   id="contact-name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
+                  readOnly={state === 'sending'}
                   required
                   maxLength={80}
                   placeholder="Player Two"
@@ -253,6 +250,7 @@ export default function FinalBoss() {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                  readOnly={state === 'sending'}
                   required
                   maxLength={254}
                   placeholder="you@example.com"
@@ -266,6 +264,7 @@ export default function FinalBoss() {
               </label>
               <textarea
                 id="contact-message"
+                readOnly={state === 'sending'}
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 required
@@ -287,7 +286,7 @@ export default function FinalBoss() {
                 role="status"
                 className="mt-5 border-2 border-ink bg-sun px-4 py-3 font-mono text-sm font-bold"
               >
-                MESSAGE RECEIVED — GAME CLEAR. I’LL GET BACK TO YOU.
+                MESSAGE RECEIVED — GAME CLEAR. Your message was saved. Notification delivery is not guaranteed.
               </p>
             )}
             {state === 'error' && (

@@ -29,6 +29,8 @@ export default function GameInstructions({
 
   useEffect(() => {
     if (!open) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const dialog = dialogRef.current;
     const focusables = dialog?.querySelectorAll<HTMLElement>(
       'button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])',
@@ -57,6 +59,7 @@ export default function GameInstructions({
     window.addEventListener('keydown', onKeyDown);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = previous;
       returnFocusTo.current?.focus();
     };
   }, [onClose, open, returnFocusTo]);
@@ -76,7 +79,7 @@ export default function GameInstructions({
         aria-modal="true"
         aria-labelledby="how-to-play-title"
         onClick={(e) => e.stopPropagation()}
-        className="hard-shadow w-full max-w-[520px] border-2 border-ink bg-panel p-6 sm:p-7"
+        className="hard-shadow max-h-[90dvh] overflow-y-auto w-full max-w-[520px] border-2 border-ink bg-panel p-6 sm:p-7"
       >
         <div className="flex items-start justify-between gap-4 border-b-2 border-ink pb-4">
           <div>
@@ -91,13 +94,13 @@ export default function GameInstructions({
             type="button"
             onClick={onClose}
             aria-label="Close instructions"
-            className="hard-shadow-sm btn-press btn-press-sm flex size-10 items-center justify-center border-2 border-ink bg-sun font-mono text-sm font-bold"
+            className="hard-shadow-sm btn-press btn-press-sm flex shrink-0 size-10 items-center justify-center border-2 border-ink bg-sun font-mono text-sm font-bold"
           >
             ✕
           </button>
         </div>
 
-        <div className="mt-4 flex flex-wrap gap-2" role="tablist" aria-label="Game rules">
+        <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Game rules">
           {GAMES.map((g) => {
             const item = GAME_META[g];
             const active = helpGame === g;
@@ -105,8 +108,7 @@ export default function GameInstructions({
               <button
                 key={g}
                 type="button"
-                role="tab"
-                aria-selected={active}
+                aria-pressed={active}
                 onClick={() => onSelectHelpGame(g)}
                 className={`border-2 border-ink px-3 py-1.5 font-mono text-[11px] font-bold tracking-[0.14em] ${
                   active ? 'bg-sun' : 'bg-cream hover:bg-white'

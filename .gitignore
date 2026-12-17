@@ -12,3 +12,10 @@ backend/data/
 *.log
 .DS_Store
 coverage/
+*.db-*
+*.db.json.tmp
+*.sqlite*
+.env.*
+!.env.example
+__pycache__/
+output/playwright/

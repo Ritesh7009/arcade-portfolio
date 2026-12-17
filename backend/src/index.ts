@@ -1,3 +1,4 @@
+import { readConfig } from './config.js';
 import cors from 'cors';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { createStore } from './db.js';
@@ -10,32 +11,8 @@ try {
   // No .env file — defaults below apply. See .env.example.
 }
 
-const isProduction = process.env.NODE_ENV === 'production';
-const rawPort = process.env.PORT ?? '4000';
-const port = Number(rawPort);
-if (!Number.isInteger(port) || port < 1 || port > 65535) {
-  throw new Error(`Invalid PORT "${rawPort}". Expected an integer between 1 and 65535.`);
-}
-
-const dbPath = (process.env.DB_PATH ?? './data/arcade.db').trim();
-if (!dbPath) {
-  throw new Error('DB_PATH must not be empty.');
-}
-
-const contactWebhookUrl = (process.env.CONTACT_WEBHOOK_URL ?? '').trim();
-if (contactWebhookUrl && !/^https?:\/\//.test(contactWebhookUrl)) {
-  throw new Error('CONTACT_WEBHOOK_URL must start with http:// or https:// when set.');
-}
-
-const corsOrigins = (process.env.CORS_ORIGINS ?? 'http://localhost:5173,http://127.0.0.1:5173')
-  .split(',')
-  .map((origin) => origin.trim())
-  .filter(Boolean);
-if (isProduction && corsOrigins.length === 0) {
-  throw new Error('CORS_ORIGINS must include at least one allowed origin in production.');
-}
-
-const requireSqlite = isProduction && process.env.ALLOW_JSON_FALLBACK !== 'true';
+const { port, dbPath, corsOrigins, contactWebhookUrl, requireSqlite } = readConfig(process.env);
+process.umask(0o077);
 const store = createStore(dbPath, { requireSqlite });
 
 const app = express();
@@ -52,7 +29,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   const startedAt = Date.now();
   res.on('finish', () => {
     // Log only non-PII metadata (never log contact/score bodies or email addresses).
-    console.log(`${req.method} ${req.originalUrl.split('?')[0]} ${res.statusCode} ${Date.now() - startedAt}ms`);
+    console.log(`${req.method} ${req.route?.path ?? 'unmatched'} ${res.statusCode} ${Date.now() - startedAt}ms`);
   });
   next();
 });
@@ -63,7 +40,7 @@ app.use(
       if (!origin || corsOrigins.includes(origin)) {
         callback(null, true);
       } else {
-        callback(new Error(`Origin ${origin} is not allowed by CORS`));
+        callback(new Error('Origin not allowed by CORS'));
       }
     },
   }),
@@ -76,7 +53,6 @@ app.use((_req: Request, res: Response) => {
   res.status(404).json({ error: 'Not found' });
 });
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
   if (err instanceof Error && err.message.includes('not allowed by CORS')) {
     res.status(403).json({ error: err.message });
@@ -86,7 +62,7 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     res.status(400).json({ error: 'Request body must be valid JSON' });
     return;
   }
-  console.error('Unhandled request error:', err instanceof Error ? err.message : 'unknown error');
+  console.error('Unhandled request error');
   res.status(500).json({ error: 'Internal server error' });
 });
 
@@ -96,6 +72,8 @@ const server = app.listen(port, () => {
 });
 
 const shutdown = () => {
+  const deadline = setTimeout(() => server.closeAllConnections(), 8000);
+  deadline.unref();
   server.close(() => {
     store.close();
     process.exit(0);

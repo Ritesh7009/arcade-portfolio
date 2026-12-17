@@ -61,6 +61,7 @@ export interface ScoreRow {
   id: number;
   name: string;
   score: number;
+  normalizedScore?: number;
   game: ArcadeGame;
   createdAt: string;
 }

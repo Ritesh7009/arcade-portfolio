@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { loadScores } from '../api/client';
-import { fallbackScores } from '../data/fallback';
 import type { ArcadeGame, ScoreRow } from '../types';
 
 const GAME_FILTERS: Array<{ id: ArcadeGame | 'all'; label: string }> = [
-  { id: 'all', label: 'ALL' },
+  { id: 'all', label: 'OVERALL' },
   { id: 'pong', label: 'PONG' },
   { id: 'snake', label: 'SNAKE' },
   { id: 'breakout', label: 'BREAKOUT' },
@@ -19,10 +18,12 @@ const GAME_FILTERS: Array<{ id: ArcadeGame | 'all'; label: string }> = [
  */
 export default function HighScores() {
   const reduce = useReducedMotion();
-  const [gameFilter, setGameFilter] = useState<ArcadeGame | 'all'>('all');
-  const [scores, setScores] = useState<ScoreRow[]>(fallbackScores);
+  const [gameFilter, setGameFilter] = useState<ArcadeGame | 'all'>('pong');
+  const [boards, setBoards] = useState<Record<string, ScoreRow[]>>({});
+  const scores = boards[gameFilter] ?? [];
+  const [retry, setRetry] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [fromFallback, setFromFallback] = useState(false);
+  const [failure, setFailure] = useState<'offline' | 'temporary'>();
 
   useEffect(() => {
     let active = true;
@@ -31,10 +32,10 @@ export default function HighScores() {
     const refresh = () => {
       const id = ++reqId;
       setLoading(true);
-      loadScores(gameFilter === 'all' ? undefined : gameFilter).then(({ data, source }) => {
+      loadScores(gameFilter === 'all' ? undefined : gameFilter).then(({ data, failure }) => {
         if (!active || id !== reqId) return;
-        setScores(data);
-        setFromFallback(source === 'fallback');
+        if (!failure) setBoards(prev => ({ ...prev, [gameFilter]: data }));
+        setFailure(failure);
         setLoading(false);
       });
     };
@@ -45,7 +46,7 @@ export default function HighScores() {
       active = false;
       window.removeEventListener('arcade:scores-updated', refresh);
     };
-  }, [gameFilter]);
+  }, [gameFilter, retry]);
 
   return (
     <section
@@ -77,7 +78,7 @@ export default function HighScores() {
                   key={f.id}
                   type="button"
                   aria-pressed={active}
-                  onClick={() => setGameFilter(f.id)}
+                  onClick={() => { if (!active) { setLoading(true); setGameFilter(f.id); } }}
                   className={`min-h-[38px] cursor-pointer border-2 border-ink px-3 py-1 font-mono text-[11px] font-bold tracking-[0.14em] transition-colors ${
                     active ? 'hard-shadow-sm bg-sun' : 'bg-panel hover:bg-cream'
                   }`}
@@ -97,40 +98,43 @@ export default function HighScores() {
         </div>
 
         <div className="hard-shadow mt-4 border-2 border-ink bg-panel" aria-live="polite">
-          <div className="grid grid-cols-[3.5rem_1fr_auto] items-center gap-3 border-b-2 border-ink bg-[#efe9d8] px-4 py-2.5 font-mono text-[11px] font-bold tracking-[0.18em] sm:grid-cols-[5rem_1fr_10rem] sm:px-6">
+          <div className="grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-3 border-b-2 border-ink bg-[#efe9d8] px-4 py-2.5 font-mono text-[11px] font-bold tracking-[0.18em] sm:grid-cols-[5rem_1fr_10rem] sm:px-6">
             <span>RANK</span>
             <span>PLAYER</span>
-            <span className="text-right">SCORE</span>
+            <span className="text-right">{gameFilter === 'all' ? '% OF MAX' : 'SCORE'}</span>
           </div>
 
           {loading ? (
             <p className="px-6 py-7 font-mono text-xs font-bold tracking-[0.14em] text-faded">
               LOADING LEADERBOARD…
             </p>
-          ) : fromFallback ? (
+          ) : failure ? (
             <p className="px-6 py-7 font-mono text-xs font-bold text-faded">
-              Leaderboard API unavailable in offline mode — live scores load when connected to the backend.
+              {failure === 'offline' ? 'Leaderboard API unavailable in offline mode.' : 'Leaderboard temporarily unavailable.'}
+              {scores.length > 0 && ' Showing last known scores.'}
+              <button type="button" onClick={() => setRetry(n => n + 1)}
+                className="ml-2 min-h-10 border-2 border-ink bg-sun px-3 text-ink">Retry</button>
             </p>
           ) : scores.length === 0 ? (
             <p className="px-6 py-7 font-mono text-xs font-bold">
               NO SCORES YET — PLAY A ROUND UP TOP TO CLAIM THE FIRST SPOT.
             </p>
-          ) : (
-            scores.map((row, i) => (
+          ) : null}
+          {scores.map((row, i) => (
               <motion.div
                 key={row.id}
                 initial={reduce ? false : { y: 6 }}
                 whileInView={{ y: 0 }}
                 viewport={{ once: true, amount: 0.1 }}
                 transition={{ duration: 0.18, delay: Math.min(i, 9) * 0.025, ease: 'easeOut' }}
-                className={`grid grid-cols-[3.5rem_1fr_auto] items-center gap-3 px-4 py-3 sm:grid-cols-[5rem_1fr_10rem] sm:px-6 ${
+                className={`grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 sm:grid-cols-[5rem_1fr_10rem] sm:px-6 ${
                   i > 0 ? 'border-t border-ink/25' : ''
                 } ${i === 0 ? 'bg-sun/35' : ''}`}
               >
                 <span className="font-cond text-2xl font-bold tabular-nums leading-none sm:text-3xl">
                   {String(i + 1).padStart(2, '0')}
                 </span>
-                <span className="flex min-w-0 items-center gap-2.5">
+                <span className="flex min-w-0 flex-wrap items-center gap-1">
                   <span className="truncate font-mono text-xs font-bold uppercase tracking-wide sm:text-sm">
                     {row.name}
                   </span>
@@ -139,11 +143,12 @@ export default function HighScores() {
                   </span>
                 </span>
                 <span className="text-right font-cond text-2xl font-bold tabular-nums leading-none sm:text-3xl">
-                  {row.score}
+                  {gameFilter === 'all' ? (
+                    <>{row.normalizedScore?.toFixed(2)}% <small className="block font-mono text-xs">{row.score} pts</small></>
+                  ) : row.score}
                 </span>
               </motion.div>
-            ))
-          )}
+            ))}
         </div>
       </div>
     </section>

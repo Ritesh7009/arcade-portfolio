@@ -101,7 +101,7 @@ export default function CharacterSelect() {
           {/* Skill selector grid */}
           <div
             className="hard-shadow order-last grid grid-cols-2 gap-[2px] self-start border-2 border-ink bg-ink lg:order-first"
-            aria-label="Technologies"
+            role="group" aria-label="Technologies"
           >
             {visibleSkills.map((skill) => {
               const isSelected = activeSkill?.id === skill.id;
@@ -111,11 +111,11 @@ export default function CharacterSelect() {
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => setSelectedId(skill.id)}
-                  className={`flex min-h-[48px] cursor-pointer items-center justify-between gap-2 px-3.5 py-3 text-left font-mono text-xs font-semibold transition-colors sm:px-4 sm:py-3.5 sm:text-[13px] ${
+                  className={`flex flex-wrap min-h-[48px] cursor-pointer items-center justify-between gap-2 px-3.5 py-3 text-left font-mono text-xs font-semibold transition-colors sm:px-4 sm:py-3.5 sm:text-[13px] ${
                     isSelected ? 'bg-sun font-bold' : 'bg-panel hover:bg-cream'
                   }`}
                 >
-                  <span className="truncate">{isSelected ? `> ${skill.name}` : skill.name}</span>
+                  <span className="[overflow-wrap:anywhere]">{isSelected ? `> ${skill.name}` : skill.name}</span>
                   {skill.status === 'learning' && (
                     <span className="shrink-0 border border-ink bg-royal px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-white">
                       LEARNING
@@ -127,7 +127,7 @@ export default function CharacterSelect() {
           </div>
 
           {/* Character details panel */}
-          <div className="blue-grid hard-shadow relative order-first flex min-h-[320px] flex-col overflow-hidden border-2 border-ink bg-royal p-6 sm:p-8 lg:order-last lg:min-h-[420px]">
+          <div className="blue-grid [container-type:inline-size] hard-shadow relative order-first flex min-h-[320px] flex-col overflow-hidden border-2 border-ink bg-royal p-6 sm:p-8 lg:order-last lg:min-h-[420px]">
             <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] font-bold tabular-nums tracking-[0.2em] text-white">
               <span>PLAYER SELECT / {String(selectedIndex + 1).padStart(2, '0')}</span>
               {activeSkill && (
@@ -147,7 +147,7 @@ export default function CharacterSelect() {
                   transition={{ duration: 0.18, ease: 'easeOut' }}
                   className="flex flex-1 flex-col"
                 >
-                  <h3 className="mt-8 font-display text-[clamp(2.8rem,7vw,5.75rem)] uppercase leading-[0.95] tracking-tight text-white [text-shadow:6px_6px_0_#191511]">
+                  <h3 className="mt-8 font-display text-[min(14cqw,5.75rem)] [overflow-wrap:anywhere] uppercase leading-[0.95] tracking-tight text-white [text-shadow:6px_6px_0_#191511]">
                     {activeSkill.name}
                   </h3>
 

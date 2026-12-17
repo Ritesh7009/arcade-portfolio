@@ -19,7 +19,7 @@ export function useGameAudio() {
       if (!audioRef.current) audioRef.current = new Ctor();
       const ctx = audioRef.current;
       if (ctx.state === 'suspended') {
-        void ctx.resume();
+        void ctx.resume().catch(() => {});
       }
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -36,26 +36,20 @@ export function useGameAudio() {
     }
   }, []);
 
+  const suspendAudio = useCallback(() => {
+    const ctx = audioRef.current;
+    audioRef.current = null;
+    // Release pending oscillators as well. A new context is created on the next beep.
+    if (ctx) void ctx.close().catch(() => {});
+  }, []);
+
   const toggleSound = useCallback(() => {
-    setSoundOn((prev) => {
-      const next = !prev;
-      soundRef.current = next;
-      if (next && audioRef.current?.state === 'suspended') {
-        void audioRef.current.resume();
-      }
-      return next;
-    });
-  }, []);
+    soundRef.current = !soundRef.current;
+    setSoundOn(soundRef.current);
+    if (!soundRef.current) suspendAudio();
+  }, [suspendAudio]);
 
-  useEffect(() => {
-    return () => {
-      if (audioRef.current) {
-        void audioRef.current.close().catch(() => {});
-        audioRef.current = null;
-      }
-    };
-  }, []);
+  useEffect(() => suspendAudio, [suspendAudio]);
 
-  return { soundOn, toggleSound, beep };
+  return { soundOn, toggleSound, beep, suspendAudio };
 }
-

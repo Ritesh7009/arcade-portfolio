@@ -50,7 +50,7 @@ export default function GameCanvas({
     <>
       {/* Scoreboard */}
       <div className="flex items-start justify-between gap-4 px-1 sm:px-2">
-        <div>
+        <div className="min-w-0 [overflow-wrap:anywhere]">
           {activeGame === 'pong' ? (
             <>
               <p className="flex items-center gap-2 font-mono text-[11px] font-bold tracking-[0.2em] sm:text-xs">
@@ -120,7 +120,8 @@ export default function GameCanvas({
         onTouchStart={onCourtTouchStart}
         onTouchMove={onCourtTouchMove}
         onTouchEnd={onCourtTouchEnd}
-        className="relative mt-4 h-[330px] touch-pan-y overflow-hidden border-2 border-ink bg-panel focus:outline-none focus:ring-2 focus:ring-royal focus:ring-offset-2 sm:h-[390px] lg:h-[420px]"
+        style={{ touchAction: activeGame === 'snake' && mode === 'match' && !paused ? 'none' : 'pan-y' }}
+        className="relative mt-4 h-[330px] overflow-hidden border-2 border-ink bg-panel focus:outline-none focus:ring-2 focus:ring-royal focus:ring-offset-2 sm:h-[390px] lg:h-[420px]"
         role="application"
         aria-label={`Playable ${meta.label} arcade court. ${meta.controls}.`}
       >
@@ -188,7 +189,7 @@ export default function GameCanvas({
 
       {/* Mobile touch D-pad for Snake */}
       {activeGame === 'snake' && (
-        <div className="mt-4 flex items-center justify-center gap-2 md:hidden" aria-label="Snake controls">
+        <div role="group" className="mt-4 flex items-center justify-center gap-2 md:hidden" aria-label="Snake controls">
           {(
             [
               ['left', '←'],

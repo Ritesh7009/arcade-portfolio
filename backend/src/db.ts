@@ -1,21 +1,18 @@
 import { accessSync, constants, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname } from 'node:path';
-import { seedScores, type ArcadeGame } from './data.js';
+import { GAME_MAX_SCORE, seedScores, type ArcadeGame } from './data.js';
 
-/**
- * Storage layer with zero external setup.
- *
- * On Node 22.5+ this uses the built-in `node:sqlite` module (a real
- * SQLite database file, no native dependency to install). On older Node
- * versions it transparently falls back to a JSON file behind the exact
- * same interface, so the API behaves identically either way.
- */
+// Derive both ranking implementations from the same trusted game limits.
+const overallOrder = 'score * 100.0 / CASE game ' +
+  Object.entries(GAME_MAX_SCORE).map(([game, max]) => "WHEN '" + game + "' THEN " + max).join(' ') +
+  ' END DESC, id DESC';
 
 export interface ScoreRow {
   id: number;
   name: string;
   score: number;
+  normalizedScore?: number;
   game: ArcadeGame;
   createdAt: string;
 }
@@ -34,6 +31,7 @@ export interface Store {
   addScore(name: string, score: number, game?: ArcadeGame): ScoreRow;
   addContact(name: string, email: string, message: string): ContactRow;
   listContacts(): ContactRow[];
+  checkHealth(): void;
   close(): void;
 }
 
@@ -99,6 +97,11 @@ function createSqliteStore(DatabaseSync: DatabaseSyncCtor, dbPath: string): Stor
     );
   `);
 
+  if ((db.prepare('PRAGMA journal_mode').get() as { journal_mode: string }).journal_mode !== 'wal') {
+    db.close();
+    throw new Error('DB_PATH must support SQLite WAL mode.');
+  }
+
   const scoreCols = db.prepare('PRAGMA table_info(scores)').all() as Array<{ name: string }>;
   if (!scoreCols.some((c) => c.name === 'game')) {
     db.exec("ALTER TABLE scores ADD COLUMN game TEXT NOT NULL DEFAULT 'pong'");
@@ -114,6 +117,11 @@ function createSqliteStore(DatabaseSync: DatabaseSyncCtor, dbPath: string): Stor
 
   return {
     kind: 'sqlite',
+    checkHealth() {
+      accessSync(dbPath, constants.R_OK | constants.W_OK);
+      accessSync(dirname(dbPath), constants.W_OK);
+      db.prepare('SELECT (SELECT id FROM contacts LIMIT 1), (SELECT id FROM scores LIMIT 1)').get();
+    },
     topScores(limit, game) {
       const rows = (
         game
@@ -124,7 +132,7 @@ function createSqliteStore(DatabaseSync: DatabaseSyncCtor, dbPath: string): Stor
               .all(game, limit)
           : db
               .prepare(
-                'SELECT id, name, score, game, created_at FROM scores ORDER BY score DESC, id DESC LIMIT ?',
+                'SELECT id, name, score, game, created_at FROM scores ORDER BY ' + overallOrder + ' LIMIT ?',
               )
               .all(limit)
       ) as Array<{ id: number; name: string; score: number; game: ArcadeGame; created_at: string }>;
@@ -132,6 +140,7 @@ function createSqliteStore(DatabaseSync: DatabaseSyncCtor, dbPath: string): Stor
         id: r.id,
         name: r.name,
         score: r.score,
+        ...(!game && { normalizedScore: r.score * 100 / GAME_MAX_SCORE[r.game] }),
         game: r.game ?? 'pong',
         createdAt: r.created_at,
       }));
@@ -207,40 +216,50 @@ function createJsonStore(dbPath: string): Store {
     persist();
   }
 
-  function persist(): void {
+  function persist(next = data): void {
     const tmp = `${filePath}.tmp`;
-    writeFileSync(tmp, JSON.stringify(data, null, 2), 'utf8');
+    writeFileSync(tmp, JSON.stringify(next, null, 2), 'utf8');
     renameSync(tmp, filePath);
   }
 
   return {
     kind: 'json',
+    checkHealth() {
+      accessSync(filePath, constants.R_OK | constants.W_OK);
+    },
     topScores(limit, game) {
       const list = game ? data.scores.filter((s) => s.game === game) : data.scores;
-      return [...list].sort((a, b) => b.score - a.score || b.id - a.id).slice(0, limit);
+      const ranked: ScoreRow[] = game ? list : list.map(row => ({
+        ...row, normalizedScore: row.score * 100 / GAME_MAX_SCORE[row.game],
+      }));
+      return ranked.sort((a, b) =>
+        (b.normalizedScore ?? b.score) - (a.normalizedScore ?? a.score) || b.id - a.id
+      ).slice(0, limit);
     },
     addScore(name, score, game = 'pong') {
       const row: ScoreRow = {
-        id: data.nextScoreId++,
+        id: data.nextScoreId,
         name,
         score,
         game,
         createdAt: new Date().toISOString(),
       };
-      data.scores.push(row);
-      persist();
+      const next = { ...data, nextScoreId: row.id + 1, scores: [...data.scores, row] };
+      persist(next);
+      data = next;
       return row;
     },
     addContact(name, email, message) {
       const row: ContactRow = {
-        id: data.nextContactId++,
+        id: data.nextContactId,
         name,
         email,
         message,
         createdAt: new Date().toISOString(),
       };
-      data.contacts.push(row);
-      persist();
+      const next = { ...data, nextContactId: row.id + 1, contacts: [...data.contacts, row] };
+      persist(next);
+      data = next;
       return row;
     },
     listContacts() {
@@ -257,9 +276,9 @@ export function createStore(dbPath: string, options: StoreOptions = {}): Store {
   if (DatabaseSync) {
     return createSqliteStore(DatabaseSync, dbPath);
   }
-  if (options.requireSqlite) {
+  if (options.requireSqlite !== false || process.env.NODE_ENV === 'production') {
     throw new Error(
-      'SQLite persistence is required in production (node:sqlite unavailable). Set ALLOW_JSON_FALLBACK=true only for ephemeral testing.',
+      'SQLite persistence is required (node:sqlite unavailable). Use Node.js 24.',
     );
   }
   return createJsonStore(dbPath);

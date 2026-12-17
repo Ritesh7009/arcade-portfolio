@@ -67,7 +67,7 @@ export default function SectionHeader({
           whileInView={{ y: 0 }}
           viewport={{ once: true, amount: 0.1 }}
           transition={{ duration: 0.3, ease: 'easeOut' }}
-          className="title-echo font-display text-[clamp(2.25rem,7.6vw,6.5rem)] uppercase leading-[0.92] tracking-tight"
+          className="title-echo font-display text-[clamp(min(9.8vw,2.25rem),7.6vw,6.5rem)] uppercase leading-[0.92] tracking-tight"
         >
           {title}
         </motion.h2>

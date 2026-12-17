@@ -6,15 +6,19 @@ services:
     name: ritesh-arcade-api
     runtime: node
     rootDir: backend
-    buildCommand: npm ci && npm run build
+    buildCommand: npm ci --include=dev && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
-    autoDeployTrigger: commit
+    autoDeployTrigger: "off"
     disk:
       name: arcade-data
       mountPath: /data
       sizeGB: 1
     envVars:
+      - key: NODE_VERSION
+        value: "24.x"
+      - key: ALLOW_JSON_FALLBACK
+        value: "false"
       - key: NODE_ENV
         value: production
       - key: DB_PATH

@@ -62,9 +62,10 @@ export function useGameInput({
 
     const down = (e: KeyboardEvent) => {
       const session = sessionRef.current;
+      if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('[aria-modal="true"]')) return;
       if (!session || modalOpen || isTypingTarget(e.target) || !isCourtVisible()) return;
       if ((e.key === 'p' || e.key === 'P') && session.mode === 'match') {
-        onTogglePause();
+        if (!e.repeat) onTogglePause();
         return;
       }
       const dir = KEY_MAP[e.key];
