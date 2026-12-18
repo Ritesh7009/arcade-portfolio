@@ -7,7 +7,7 @@ The [portfolio](https://ritesh.dev/) uses a Static Site. The frontend reads bund
 | Setting | Value |
 | --- | --- |
 | Repository | `Ritesh7009/arcade-portfolio` |
-| Deployment branch | `deploy/render-static` |
+| Deployment branch | `main` |
 | Root directory | `frontend` |
 | Build command | `npm ci --include=dev && npm run build` |
 | Publish directory | `dist` |
@@ -20,13 +20,15 @@ Vite embeds public environment values during the build. Never put secrets in a `
 ## Release and verify
 
 1. Run the [static preview](README.md#preview-the-static-site) and review CI on the intended revision. For content changes, commit the regenerated frontend data.
-2. Merge the reviewed changes into `deploy/render-static` and check the commit on that branch. A push to `main` alone does not publish changes.
+2. Merge the reviewed changes into `main` and check the commit on that branch. Auto-deploy is off.
 3. In the Render dashboard, open `ritesh-arcade-portfolio` and choose **Manual Deploy → Deploy latest commit**. Confirm the deployed commit matches the intended revision.
 4. Check the Render URL first. Open a project, download the résumé, play a game and reload to check local scores. Verify the contact form opens a draft without sending it.
 5. For `ritesh.dev` and `www.ritesh.dev`, compare Name.com DNS records with the values in Render's **Custom Domains** settings. Check certificate status, HTTPS and the redirect to the preferred hostname. See [Render custom domains](https://render.com/docs/custom-domains).
 6. If a release fails, restore the last working deployment in Render and reconcile the branch before the next release.
 
 ## Search indexing
+
+Vite generates `/projects/<id>/` pages and `/sitemap.xml` from the bundled project data. After content changes, regenerate the fallback and run `node scripts/check-static.mjs` from `frontend` after building with `VITE_STATIC=true`.
 
 1. Use [Google Search Console](https://search.google.com/search-console/) to check whether you already have access to the property. For verification without DNS changes, add the URL-prefix property `https://ritesh.dev/` and choose [HTML tag verification](https://support.google.com/webmasters/answer/9008080). If already verified, keep the existing verification method.
 2. If using the HTML tag, set `GOOGLE_SITE_VERIFICATION` in the frontend build environment to only the public content value from your own Google account. Do not paste the entire tag or a private credential. Leave the value in place across releases. A build without the value omits the tag.

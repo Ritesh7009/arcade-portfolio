@@ -17,3 +17,18 @@ assert.equal(document.querySelector('link[rel="canonical"]').href, 'https://rite
 assert.equal(document.querySelector('meta[name="google-site-verification"]')?.content,
   process.env.GOOGLE_SITE_VERIFICATION?.trim() || undefined);
 console.log('PASS static profile, projects, local score and email labels, canonical and verification settings');
+
+const sitemap = new JSDOM(readFileSync(join(output, 'sitemap.xml'), 'utf8'), { contentType: 'text/xml' });
+const urls = [...sitemap.window.document.querySelectorAll('loc')].map(loc => loc.textContent);
+const links = root.querySelectorAll('#work article a[href^="/projects/"]');
+assert.equal(links.length, 6);
+assert.equal(new Set(urls).size, links.length + 1);
+for (const link of links) {
+  const path = link.getAttribute('href');
+  const url = new URL(path, 'https://ritesh.dev').href;
+  assert.ok(urls.includes(url));
+  const doc = new JSDOM(readFileSync(join(output, path, 'index.html'), 'utf8')).window.document;
+  assert.equal(doc.querySelector('link[rel="canonical"]').href, url);
+  assert.equal(doc.querySelectorAll('h1').length, 1);
+  assert.equal(JSON.parse(doc.querySelector('script[type="application/ld+json"]').textContent).url, url);
+}

@@ -1,3 +1,4 @@
+import { projectFiles } from './scripts/projectPages';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { apiBase } from './src/apiBase';
@@ -48,7 +49,29 @@ export default defineConfig(({ mode, command }) => {
   const env = loadEnv(mode, '.', ['VITE_', 'VERCEL', 'GOOGLE_SITE_VERIFICATION']);
   apiBase(env.VITE_API_URL, env.VERCEL === '1', command === 'build');
   return {
-    plugins: [react(), tailwindcss(), prerender(mode, env.GOOGLE_SITE_VERIFICATION?.trim())],
+    plugins: [
+      react(), tailwindcss(), prerender(mode, env.GOOGLE_SITE_VERIFICATION?.trim()),
+      {
+        name: 'project-pages',
+        generateBundle() {
+          for (const [fileName, source] of projectFiles()) {
+            this.emitFile({ type: 'asset', fileName, source });
+          }
+        },
+        configureServer(server) {
+          const files = projectFiles();
+          server.middlewares.use((request, response, next) => {
+            const req = request as { url?: string };
+            const res = response as { setHeader(key: string, value: string): void; end(body: string): void };
+            const path = (req.url || '').split('?')[0].slice(1);
+            const body = files.get(path.endsWith('/') ? path + 'index.html' : path);
+            if (!body) return next();
+            res.setHeader('Content-Type', path === 'sitemap.xml' ? 'application/xml' : 'text/html; charset=utf-8');
+            res.end(body);
+          });
+        },
+      } satisfies Plugin,
+    ],
     build: {
       rollupOptions: {
         output: {

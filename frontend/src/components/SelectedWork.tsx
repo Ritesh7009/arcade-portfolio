@@ -8,6 +8,15 @@ import type { Project } from '../types';
 import { DecoCircle } from './Deco';
 import SectionHeader from './SectionHeader';
 
+function ProjectLink({ project }: { project: Project }) {
+  if (!fallbackProjects.some(p => p.id === project.id)) return null;
+  return (
+    <a href={`/projects/${project.id}/`} className="mt-2 inline-block font-mono text-xs font-bold underline underline-offset-4">
+      {project.name} project page →
+    </a>
+  );
+}
+
 /**
  * Level 1 — Selected Work. Featured backend/full-stack products first,
  * ShopAura in Additional Projects below, real optimized screenshots, and an
@@ -82,24 +91,27 @@ export default function SelectedWork() {
                       i > 0 ? 'border-t-2' : ''
                     } ${isSelected ? 'bg-sun' : 'bg-panel hover:bg-cream'}`}
                   >
-                    <button
-                      type="button"
-                      onClick={() => select(project, true)}
-                      aria-pressed={isSelected}
-                      className="flex min-w-0 flex-1 cursor-pointer items-start gap-4 text-left sm:items-center sm:gap-5"
-                    >
-                      <span className="pt-1.5 font-mono text-xs font-bold tabular-nums sm:pt-0">
-                        0{i + 1}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <h3 className="font-cond text-3xl font-bold uppercase leading-none tracking-tight sm:text-4xl">
-                          {isSelected ? `> ${project.name}` : project.name}
-                        </h3>
-                        <p className="mt-1.5 font-mono text-[11px] font-semibold leading-relaxed tracking-wide text-ink/80">
-                          {project.meta}
-                        </p>
-                      </div>
-                    </button>
+                    <div className="min-w-0 flex-1">
+                      <button
+                        type="button"
+                        onClick={() => select(project, true)}
+                        aria-pressed={isSelected}
+                        className="flex w-full min-w-0 cursor-pointer items-start gap-4 text-left sm:items-center sm:gap-5"
+                      >
+                        <span className="pt-1.5 font-mono text-xs font-bold tabular-nums sm:pt-0">
+                          0{i + 1}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <h3 className="font-cond text-3xl font-bold uppercase leading-none tracking-tight sm:text-4xl">
+                            {isSelected ? `> ${project.name}` : project.name}
+                          </h3>
+                          <p className="mt-1.5 font-mono text-[11px] font-semibold leading-relaxed tracking-wide text-ink/80">
+                            {project.meta}
+                          </p>
+                        </div>
+                      </button>
+                      <div className="pl-8"><ProjectLink project={project} /></div>
+                    </div>
 
                     <noscript>
                       <div className="font-mono text-sm leading-relaxed">
@@ -159,6 +171,7 @@ export default function SelectedWork() {
                           <p className="mt-2 font-mono text-xs leading-relaxed text-ink/90">
                             {project.shortDescription}
                           </p>
+                          <ProjectLink project={project} />
                         </div>
                         <div className="flex flex-wrap gap-2">
                           <button
